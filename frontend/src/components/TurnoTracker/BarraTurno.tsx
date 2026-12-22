@@ -44,7 +44,7 @@ export function BarraTurno({ salaId, usuarioId, souMestre }: { salaId: string; u
   }
 
   return (
-    // Sem min-w-0: o turno não encolhe abaixo dos próprios botões; quem cede é a fila (e as fotos).
+    // Sem min-w-0: o turno não encolhe abaixo dos próprios botões; quem cede é a fila (contain-inline-size: ela não pede largura) e as fotos.
     <section aria-label="Turno" className={`flex basis-0 items-center justify-end gap-3 ${combate ? 'grow-2' : 'grow'}`}>
       {combate && ativo ? (
         <>
@@ -58,7 +58,7 @@ export function BarraTurno({ salaId, usuarioId, souMestre }: { salaId: string; u
               {minhaVez && <Carimbo>Sua vez</Carimbo>}
             </div>
             {proximos.length > 0 && (
-              <ol aria-label="Próximos" className="flex min-w-0 flex-1 gap-1.5 overflow-hidden [mask-image:linear-gradient(to_right,black_85%,transparent)]">
+              <ol aria-label="Próximos" className="flex min-w-0 flex-1 gap-1.5 overflow-hidden contain-inline-size [mask-image:linear-gradient(to_right,black_85%,transparent)]">
                 {proximos.map((p) => (
                   <li key={p.id} className="shrink-0 rounded-[2px] border border-kraft-700 px-2 py-1 text-xs text-grafite-100">
                     {p.nome} <span className="font-datilo text-grafite-300">{p.iniciativa}</span>

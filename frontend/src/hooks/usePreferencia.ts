@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-// Preferência de layout só deste navegador (painel aberto, larguras...). Sem storage
+// Preferência de layout só deste navegador (painel aberto, divisão da mesa...). Sem storage
 // (aba privada etc.) vale o padrão e a mudança dura até recarregar.
 // `normalizar` recebe o que estava salvo (ou undefined) e devolve um valor válido.
 export function usePreferencia<T>(chave: string, normalizar: (salvo: unknown) => T) {
@@ -25,6 +25,3 @@ export function usePreferencia<T>(chave: string, normalizar: (salvo: unknown) =>
 }
 
 export const preferenciaBooleana = (padrao: boolean) => (salvo: unknown) => (typeof salvo === 'boolean' ? salvo : padrao)
-
-export const preferenciaNumero = (padrao: number, min: number, max: number) => (salvo: unknown) =>
-  typeof salvo === 'number' && Number.isFinite(salvo) ? Math.min(max, Math.max(min, salvo)) : padrao
