@@ -17,6 +17,7 @@ export function useViewport(container: RefObject<HTMLDivElement | null>) {
   const [visao, setVisao] = useState<Visao>({ x: 0, y: 0, escala: 1 })
   const ponteiros = useRef(new Map<number, Ponto>())
   const gesto = useRef<Gesto>(null)
+  const conteudo = useRef<{ largura: number; altura: number } | null>(null)
 
   // Funções que leem container.current só rodam em eventos — não memoizar (o React Compiler recusa).
   function relativo(clientX: number, clientY: number): Ponto {
@@ -49,6 +50,31 @@ export function useViewport(container: RefObject<HTMLDivElement | null>) {
     el.addEventListener('wheel', aoRolar, { passive: false })
     return () => el.removeEventListener('wheel', aoRolar)
   }, [container, zoomEm])
+
+  // A área mudou de tamanho (divisão da mesa, painel recolhido, tela cheia): o mapa acompanha na mesma
+  // proporção e com o mesmo ponto no centro. Voltar à divisão anterior volta à vista anterior.
+  useEffect(() => {
+    const el = container.current
+    if (!el) return
+    let antes = { l: el.clientWidth, a: el.clientHeight }
+    const observador = new ResizeObserver(() => {
+      const agora = { l: el.clientWidth, a: el.clientHeight }
+      const { l, a } = antes
+      const c = conteudo.current
+      if (!agora.l || !agora.a || (agora.l === l && agora.a === a)) return
+      antes = agora
+      if (!c || !l || !a) return
+      const encaixe = (t: { l: number; a: number }) => Math.min(t.l / c.largura, t.a / c.altura)
+      const fator = encaixe(agora) / encaixe({ l, a })
+      setVisao((v) => {
+        const escala = limitar(v.escala * fator)
+        const k = escala / v.escala
+        return { escala, x: agora.l / 2 - (l / 2 - v.x) * k, y: agora.a / 2 - (a / 2 - v.y) * k }
+      })
+    })
+    observador.observe(el)
+    return () => observador.disconnect()
+  }, [container])
 
   function iniciarGesto() {
     const pontos = [...ponteiros.current.values()]
@@ -102,6 +128,7 @@ export function useViewport(container: RefObject<HTMLDivElement | null>) {
   function ajustar(largura: number, altura: number) {
     const r = container.current?.getBoundingClientRect()
     if (!r || !largura || !altura) return
+    conteudo.current = { largura, altura }
     const escala = limitar(Math.min(r.width / largura, r.height / altura) * 0.9)
     setVisao({ escala, x: (r.width - largura * escala) / 2, y: (r.height - altura * escala) / 2 })
   }
