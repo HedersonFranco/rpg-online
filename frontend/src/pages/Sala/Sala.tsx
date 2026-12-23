@@ -299,7 +299,7 @@ function Mesa({ sala: salaInicial }: { sala: SalaDetalhe }) {
             {souMestre && !semBarras && (
               <PastaDeFolhas lado="esquerda" rotulo="Vistas da mesa" comoNavegacao folhas={VISTAS} ativa={vista} onEscolher={setVista} />
             )}
-            <div className="flex min-w-0 flex-1 flex-col">
+            <div className="@container flex min-w-0 flex-1 flex-col">
               <main className="flex min-h-0 flex-1 flex-col" aria-label={vistaEfetiva === 'mesa' ? 'Mapa da mesa' : 'Mapas'}>
                 {vistaEfetiva === 'mesa' ? (
                   <AreaMapa salaId={sala.id} usuarioId={usuario.id} souMestre={souMestre} aoRegistrarCentro={registrarCentro} />
@@ -317,10 +317,10 @@ function Mesa({ sala: salaInicial }: { sala: SalaDetalhe }) {
               <AvisoCamera video={video} />
               {!reguaAberta && <ReguaRecolhida onAbrir={() => setReguaAberta(true)} />}
               {/* Recolhida ou em outra divisão, a régua só muda de classe: desmontar cortaria o áudio dos outros
-                  participantes. Câmeras maiores: fotos em grade e o turno embaixo. Ficha maior: o turno desce
-                  para a segunda linha quando não cabe ao lado das fotos. */}
+                  participantes. Câmeras maiores: fotos em grade e o turno embaixo. Nas outras, o turno
+                  desce para a segunda linha quando o centro é estreito (ver FaixaVideo). */}
               <div className={`relative shrink-0 border-t border-arquivo-700 bg-arquivo-950 px-3 ${reguaAberta ? 'flex' : 'hidden'} ${
-                camerasMaiores ? 'h-[60%] flex-col gap-2 py-2' : `min-h-24 items-center gap-x-3 ${divisao === 'ficha' ? 'flex-wrap gap-y-1 py-1.5' : ''}`}`}>
+                camerasMaiores ? 'h-[60%] flex-col gap-2 py-2' : 'min-h-24 items-center gap-x-3 gap-y-1 py-1.5 @max-[56.25rem]:flex-wrap'}`}>
                 {/* Aba sobre a borda, fora da linha: a régua não tem largura sobrando. */}
                 <button type="button" onClick={() => setReguaAberta(false)} aria-label="Recolher vídeo e turno" title="Recolher vídeo e turno"
                   className="absolute right-3 bottom-full z-30 flex h-5 w-9 items-center justify-center rounded-t-[3px] border border-b-0 border-arquivo-700 bg-arquivo-950 text-grafite-300 hover:text-kraft-300 focus-visible:outline-2 focus-visible:outline-kraft-400">
