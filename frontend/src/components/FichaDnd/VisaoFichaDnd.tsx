@@ -11,7 +11,7 @@ import { classeAbaFolha, classeBotaoContorno, condensado } from '../ui/estilosAr
 import { AbaEntradasDnd, AbaFavoritosDnd } from './AbaEntradasDnd'
 import { AbaInventarioDnd } from './AbaInventarioDnd'
 import { AbaPericiasDnd } from './AbaPericiasDnd'
-import { descreverClasses, focarDepois, type PropsFicha, type Rolador } from './comum'
+import { descreverClasses, focarDepois, useFocoDeReserva, type PropsFicha, type Rolador } from './comum'
 import { FormClasses, FormDados } from './formularios'
 import { Botao } from './pecas'
 import { Atributos, Condicoes, Descanso, Numeros, Vida } from './secoes'
@@ -53,6 +53,8 @@ export function VisaoFichaDnd({ ficha, podeEditar, onAtualizada }: PropsFicha) {
       ? { entradaId: teste.entradaDaUltima, rolagem: teste.ultima, erro: teste.erro, dispensar: teste.dispensar }
       : null,
   }
+  const focoDaAba = useFocoDeReserva(`ficha-${ficha.id}-aba-${aba}`)
+  const bilheteNoPe = (teste.ultima !== null || teste.erro !== null) && !rolador.naArma
   const props = { ficha, podeEditar, onAtualizada, rolador }
   const idBotao = (qual: string) => `ficha-${ficha.id}-editar-${qual}`
   function fechar() {
@@ -60,14 +62,14 @@ export function VisaoFichaDnd({ ficha, podeEditar, onAtualizada }: PropsFicha) {
   }
 
   return (
-    // scroll-mt: quem anda pelo teclado não para com o foco escondido atrás da barra de vantagem.
-    <Folha className="@container space-y-6 p-4! [&_:is(button,input,select,textarea,summary)]:scroll-mt-16">
+    // scroll-m: quem anda pelo teclado não para com o foco escondido atrás da barra de vantagem nem do bilhete.
+    <Folha className={`@container space-y-6 p-4! [&_:is(button,input,select,textarea,summary)]:scroll-mt-16 ${bilheteNoPe ? '[&_:is(button,input,select,textarea,summary)]:scroll-mb-32' : ''}`}>
       <div className="space-y-3">
         <div className="flex items-center gap-3">
           <FotoColada nome={ficha.nome} url={ficha.avatarUrl} caminho={`/fichas-dnd/${ficha.id}/avatar`} podeEditar={podeEditar}
             onSalvo={({ ficha: nova }: { ficha: typeof ficha }) => onAtualizada(nova)} onErro={setErroFoto} className="h-16 w-14 text-2xl" />
           <div className="min-w-0">
-            <h3 className={`text-2xl leading-tight font-extrabold break-words ${condensado}`}>{ficha.nome}</h3>
+            <h3 id={`ficha-${ficha.id}-nome`} tabIndex={-1} className={`text-2xl leading-tight font-extrabold break-words ${condensado}`}>{ficha.nome}</h3>
             <p className="text-sm break-words text-tinta-700">{ficha.especie} · {ficha.antecedente}</p>
           </div>
         </div>
@@ -128,7 +130,7 @@ export function VisaoFichaDnd({ ficha, podeEditar, onAtualizada }: PropsFicha) {
             <Abas abas={ABAS} ativa={aba} onTrocar={setAba} rotulo="Seções da ficha" idBase={`ficha-${ficha.id}`}
               classeAba={(ativa, chave) => `${classeAbaFolha(ativa)}${chave === 'favoritos' ? ' col-span-full' : ''}`}
               classeLista="grid grid-cols-2 gap-1.5 @min-[26rem]:grid-cols-3" />
-            <div role="tabpanel" id={`ficha-${ficha.id}-painel`} aria-labelledby={`ficha-${ficha.id}-aba-${aba}`} className="pt-4 text-sm">
+            <div role="tabpanel" id={`ficha-${ficha.id}-painel`} aria-labelledby={`ficha-${ficha.id}-aba-${aba}`} className="pt-4 text-sm" {...focoDaAba}>
               {aba === 'favoritos' && <AbaFavoritosDnd {...props} />}
               {aba === 'pericias' && <AbaPericiasDnd {...props} />}
               {aba === 'inventario' && <AbaInventarioDnd {...props} />}
@@ -138,7 +140,7 @@ export function VisaoFichaDnd({ ficha, podeEditar, onAtualizada }: PropsFicha) {
         </>
       )}
 
-      {(teste.ultima || teste.erro) && !rolador.naArma && (
+      {bilheteNoPe && (
         <div className="sticky bottom-2 z-10" aria-live="polite">
           {teste.erro ? <Alerta tom="papel" mensagem={teste.erro} /> : teste.ultima && <BilheteRolagem rolagem={teste.ultima} onFechar={teste.dispensar} />}
         </div>

@@ -116,7 +116,7 @@ function FormEntrada({ ficha, tipo, entrada, onSalva, onCancelar }: {
                 <Marcar rotulo="Acuidade" name="acuidade" defaultChecked={entrada?.acuidade} />
               </div>
               <p className="text-xs text-tinta-700">
-                Força ou Destreza, proficiência e bônus mágico entram sozinhos: ponha só os dados da arma. No crítico, todos os dados dobram.
+                Força ou Destreza, proficiência e bônus mágico entram sozinhos: ponha só os dados da arma (ou o número, se o dano for fixo). No crítico, todos os dados dobram.
               </p>
             </fieldset>
           )}
@@ -249,8 +249,8 @@ function CartaoEntrada({ entrada, podeEditar, envio, rolador, children }: {
   children?: ReactNode // editar e apagar, só na aba do tipo
 }) {
   const { naArma } = rolador
-  const alternar = (campo: 'favorito' | 'preparada') =>
-    envio.enviar(`${campo}-${entrada.id}`, 'PATCH', `/entradas/${entrada.id}`, { [campo]: !entrada[campo] })
+  const marcar = (campo: 'favorito' | 'preparada', valor: boolean) =>
+    envio.enviar(`${campo}-${entrada.id}`, 'PATCH', `/entradas/${entrada.id}`, { [campo]: valor })
   // Truque está sempre pronto: não se prepara.
   const preparavel = entrada.tipo === 'MAGIA' && entrada.circulo !== 0
   return (
@@ -263,7 +263,7 @@ function CartaoEntrada({ entrada, podeEditar, envio, rolador, children }: {
         </div>
         {podeEditar && (
           <div className="flex shrink-0">
-            <Botao ocupado={envio.pendente !== null} onClick={() => alternar('favorito')} aria-pressed={entrada.favorito}
+            <Botao ocupado={envio.pendente !== null} onClick={() => marcar('favorito', !entrada.favorito)} aria-pressed={entrada.favorito}
               aria-label={`Favorito: ${entrada.nome}`} title={entrada.favorito ? 'Tirar dos favoritos' : 'Pôr nos favoritos'} className={classeAcao}>
               {envio.lento === `favorito-${entrada.id}` ? <Spinner tamanho="sm" /> : <Icone nome={entrada.favorito ? 'estrelaCheia' : 'estrela'} className="h-4 w-4" />}
             </Botao>
@@ -272,8 +272,12 @@ function CartaoEntrada({ entrada, podeEditar, envio, rolador, children }: {
         )}
       </div>
       {preparavel && podeEditar && (
-        <Marcar rotulo={<>Preparada<span className="sr-only">: {entrada.nome}</span></>} checked={entrada.preparada}
-          onChange={() => envio.pendente === null && alternar('preparada')} />
+        <div className="flex items-center gap-2">
+          {/* Não trava enquanto salva: preparar várias magias seguidas perderia cliques. O servidor enfileira. */}
+          <Marcar rotulo={<>Preparada<span className="sr-only">: {entrada.nome}</span></>} checked={entrada.preparada}
+            onChange={(e) => marcar('preparada', e.target.checked)} />
+          {envio.lento === `preparada-${entrada.id}` && <Spinner tamanho="sm" />}
+        </div>
       )}
       {entrada.rolagem && <BotoesRolagem entrada={entrada} rolagem={entrada.rolagem} rolador={rolador} />}
       {naArma?.entradaId === entrada.id && (naArma.rolagem || naArma.erro) && <ResultadoDaRolagem resultado={naArma} />}

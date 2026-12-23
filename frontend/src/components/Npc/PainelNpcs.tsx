@@ -167,7 +167,7 @@ export function PainelNpcs({ salaId, sistema }: { salaId: string; sistema: Siste
 
       {npcs.length === 0 && editando !== 'novo' && (
         <PastaVazia>
-          <p className={`text-xl text-kraft-300 ${classeTituloArquivo}`}>Nenhum NPC nesta mesa</p>
+          <h4 className={`text-xl text-kraft-300 ${classeTituloArquivo}`}>Nenhum NPC nesta mesa</h4>
           <p className="mt-2 text-sm text-grafite-300">Crie monstros, {sistema === 'DND_2024' ? 'guardas e aldeões' : 'cultistas e testemunhas'} para usar como tokens.</p>
         </PastaVazia>
       )}

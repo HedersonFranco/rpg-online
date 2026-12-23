@@ -8,14 +8,14 @@ import { garantirAutorizacaoEdicao, validarIdsDeFichas } from '../ficha/ficha.se
 import { PedidoRolagemInvalido, rolar } from '../../engine/rolagem.js'
 import type { ClasseDnd } from '../../engine/dnd/catalogo.js'
 import {
-  calcularEntrada, calcularFichaDnd, calcularPvMaximo, conferirDano, naturalDoAtaque, pedidoDeTesteDnd, rolarDano,
+  calcularEntrada, calcularFichaDnd, calcularPvMaximo, conferirDano, marcaDoAtaque, pedidoDeTesteDnd, rolarDano,
   type AlvoDnd, type Vantagem,
 } from '../../engine/dnd/ficha.js'
 import {
-  aplicarMorte, curar, curarComDadoDeVida, descansoCurto, descansoLongo, pedidoDadoDeVida, RegraDndViolada, sofrerDano,
+  aplicarMorte, curar, descansoCurto, descansoLongo, pedidoDadoDeVida, RegraDndViolada, rolarDadoDeVida, sofrerDano,
 } from '../../engine/dnd/vida.js'
 import {
-  CAMPOS_ARMA, inteiro, lerClasses, lerCriacao, lerEdicao, lerEntrada, lerPericia, lerProficiencias, umDe, type Corpo,
+  CAMPOS_ARMA, inteiro, lerClasses, lerCriacao, lerEdicao, lerEntrada, lerPericia, lerProficiencias, logico, umDe, type Corpo,
 } from './fichaDnd.validacao.js'
 import type { Prisma } from '../../generated/prisma/client.js'
 
@@ -153,8 +153,9 @@ export function mudarVida(fichaId: string, usuarioId: string, dados: Corpo) {
     const acao = acoes[0]
     if (!acao || acoes.length > 1) throw new AppError('Informe só um: dano, cura ou temporarios', 400)
     const valor = inteiro('O valor', 0, 999)(dados[acao])
+    const critico = logico('Crítico')(dados.critico ?? false)
     // Pontos temporários não somam: o valor novo substitui o antigo.
-    await gravar(tx, fichaId, acao === 'dano' ? sofrerDano(ficha, valor) : acao === 'cura' ? curar(ficha, valor) : { pv_temp: valor })
+    await gravar(tx, fichaId, acao === 'dano' ? sofrerDano(ficha, valor, critico) : acao === 'cura' ? curar(ficha, valor) : { pv_temp: valor })
   })
 }
 
@@ -273,10 +274,8 @@ function rolarTeste(ficha: FichaComClasses, alvo: AlvoDnd, vantagem: Vantagem | 
   }
 }
 
-function comNatural<R extends { resultado: { dados: number[]; modo: string } }>(rolagem: R, margem?: number | null) {
-  const natural = naturalDoAtaque(rolagem.resultado, margem ?? 20)
-  return { ...rolagem, resultado: { ...rolagem.resultado, ...(natural ? { natural } : {}) } }
-}
+const comMarca = <R extends { resultado: { dados: number[]; modo: string } }>(rolagem: R, margem?: number | null) =>
+  ({ ...rolagem, resultado: { ...rolagem.resultado, ...marcaDoAtaque(rolagem.resultado, margem ?? 20) } })
 
 // `rolagem:teste` numa mesa da quinta edição: o cliente diz só QUAL rolagem; bônus e dados saem do banco.
 // Morte e dado de vida mudam a ficha: rolam e gravam dentro da mesma trava.
@@ -299,9 +298,9 @@ export async function rolarDaFicha(salaId: string, usuarioId: string, dados: Cor
       let rolagem!: { resultado: ReturnType<typeof rolar>; origem: { rotulo: string } }
       await alterar(fichaId, usuarioId, async (tx, ficha) => {
         const { classe, nomeTeste, pedido } = pedidoDadoDeVida(ficha, dado)
-        rolagem = { resultado: rolar(pedido), origem: { rotulo: `${nomeTeste} · ${ficha.nome}` } }
+        rolagem = { resultado: rolarDadoDeVida(pedido), origem: { rotulo: `${nomeTeste} · ${ficha.nome}` } }
         await tx.fichaDndClasse.update({ where: { fichaId_classe: { fichaId, classe } }, data: { dadosVidaGastos: { increment: 1 } } })
-        await gravar(tx, fichaId, curarComDadoDeVida(ficha, rolagem.resultado.total))
+        await gravar(tx, fichaId, curar(ficha, rolagem.resultado.total))
       })
       return rolagem
     }
@@ -313,13 +312,13 @@ export async function rolarDaFicha(salaId: string, usuarioId: string, dados: Cor
       return rolarTeste(ficha, { tipo, nome: dados.nome }, vantagem)
     }
     if (tipo === 'ataqueMagico' && typeof dados.classe === 'string') {
-      return comNatural(rolarTeste(ficha, { tipo, classe: dados.classe }, vantagem))
+      return comMarca(rolarTeste(ficha, { tipo, classe: dados.classe }, vantagem))
     }
     if ((tipo === 'ataque' || tipo === 'dano' || tipo === 'critico') && typeof dados.entradaId === 'string') {
       const entrada = await entradaDaFicha(prisma, fichaId, dados.entradaId)
       const contas = calcularEntrada(ficha, entrada)
       if (!contas || (tipo === 'ataque' && contas.ataque === null)) throw new AppError(`"${entrada.nome}" não tem ${tipo === 'ataque' ? 'ataque' : 'dano'} para rolar`, 400)
-      if (tipo === 'ataque') return comNatural(rolarTeste(ficha, { tipo, entrada }, vantagem, `${entrada.nome} · ${ficha.nome}`), entrada.margemCritico)
+      if (tipo === 'ataque') return comMarca(rolarTeste(ficha, { tipo, entrada }, vantagem, `${entrada.nome} · ${ficha.nome}`), entrada.margemCritico)
       const critico = tipo === 'critico'
       return {
         resultado: rolarDano(critico ? contas.danoCritico : contas.dano),

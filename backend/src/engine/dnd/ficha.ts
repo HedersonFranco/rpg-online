@@ -1,4 +1,4 @@
-import { escreverExpressao, lerExpressao, rolarExpressao, type ExpressaoLida } from '../rolagem.js'
+import { escreverExpressao, lerExpressao, LIMITE_DADOS_EXPRESSAO, rolarExpressao, type ExpressaoLida } from '../rolagem.js'
 import {
   ATRIBUTOS_DND, avisosMulticlasse, CLASSES_DND, ESPACOS_POR_NIVEL, modificador, NOME_ATRIBUTO_DND, pactoDoBruxo, PERICIAS_DND,
   type AtributoDnd, type ClasseDnd,
@@ -134,6 +134,11 @@ export type EntradaParaCalculo = {
   bonusMagico: number | null
 }
 
+// O limite de dados vale para o que a pessoa digita; o dano crítico tem o dobro. Dano fixo existe: zarabatana e
+// ataque desarmado causam 1.
+const lerDano = (texto: string) => lerExpressao(texto, { semDados: true })
+const DANO_PRONTO = { semDados: true, maxDados: 2 * LIMITE_DADOS_EXPRESSAO }
+
 const dobrarDados = (e: ExpressaoLida): ExpressaoLida => ({ ...e, grupos: e.grupos.map((g) => ({ ...g, quantidade: g.quantidade * 2 })) })
 
 // O campo `rolagem` da entrada: arma (ITEM com tipoArma) ou magia com dano; `null` no resto.
@@ -141,14 +146,14 @@ export function calcularEntrada(f: FichaParaCalculo, e: EntradaParaCalculo) {
   const arma = e.tipo === 'ITEM' ? e.tipoArma : null
   if (!e.dano || (!arma && e.tipo !== 'MAGIA')) return null
 
-  const base = lerExpressao(e.dano)
+  const base = lerDano(e.dano)
   if (!arma) return { ataque: null, atributo: null, dano: escreverExpressao(base), danoCritico: escreverExpressao(dobrarDados(base)) }
 
   const [forca, destreza] = [modificador(f.for), modificador(f.des)]
   const usaDestreza = e.acuidade ? destreza > forca : arma === 'DISTANCIA'
   const mod = usaDestreza ? destreza : forca
   const magico = e.bonusMagico ?? 0
-  const extra = e.danoExtra ? lerExpressao(e.danoExtra) : { grupos: [], modificador: 0 }
+  const extra = e.danoExtra ? lerDano(e.danoExtra) : { grupos: [], modificador: 0 }
   const dano = { grupos: [...base.grupos, ...extra.grupos], modificador: base.modificador + extra.modificador + mod + magico }
   return {
     ataque: (e.proficiente ? bonusProficiencia(nivelTotal(f.classes)) : 0) + mod + magico + penalidade(f.exaustao),
@@ -158,18 +163,18 @@ export function calcularEntrada(f: FichaParaCalculo, e: EntradaParaCalculo) {
   }
 }
 
-// Ao salvar a entrada: os dois danos prontos precisam caber em rolarExpressao() (o crítico dobra os dados).
+// Ao salvar a entrada: os dois danos prontos precisam caber em rolarDano().
 // Lança PedidoRolagemInvalido.
 export function conferirDano(f: FichaParaCalculo, e: EntradaParaCalculo) {
   const rolagem = calcularEntrada(f, e)
   if (!rolagem) return
-  lerExpressao(rolagem.dano)
-  lerExpressao(rolagem.danoCritico)
+  lerDano(rolagem.dano)
+  lerExpressao(rolagem.danoCritico, DANO_PRONTO)
 }
 
 // Penalidade pode zerar o dano, nunca deixá-lo negativo.
 export function rolarDano(expressao: string, aleatorio?: (faces: number) => number) {
-  const r = aleatorio ? rolarExpressao(expressao, aleatorio) : rolarExpressao(expressao)
+  const r = rolarExpressao(expressao, aleatorio, DANO_PRONTO)
   return { ...r, total: Math.max(0, r.total) }
 }
 
@@ -226,8 +231,11 @@ export function pedidoDeTesteDnd(f: FichaParaCalculo, alvo: AlvoDnd, vantagem?: 
   }
 }
 
-// Só ataques: 1 natural erra sempre; o d20 que valeu na margem (20 na magia) é crítico.
-export function naturalDoAtaque(rolagem: { dados: number[]; modo: string }, margemCritico = 20): 'critico' | 'falha' | undefined {
+// Só ataques: 1 natural erra sempre e 20 natural acerta sempre. Na margem da arma (19, 18) só é crítico se o total
+// passar da CA, e quem compara é a mesa.
+export function marcaDoAtaque(rolagem: { dados: number[]; modo: string }, margemCritico = 20): { natural?: 'critico' | 'falha'; ameacaCritico?: true } {
   const valeu = dadoQueValeu(rolagem)
-  return valeu === 1 ? 'falha' : valeu >= margemCritico ? 'critico' : undefined
+  if (valeu === 1) return { natural: 'falha' }
+  if (valeu === 20) return { natural: 'critico' }
+  return valeu >= margemCritico ? { ameacaCritico: true } : {}
 }

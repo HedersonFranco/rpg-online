@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { NOME_ATRIBUTO_DND, NOME_CLASSE_DND, NOME_CONDICAO, type FichaDnd } from '../../services/tipos'
 import { Carimbo } from '../ui/arquivo'
 import { useConfirmar } from '../ui/confirmacaoContext'
 import { Joia, Lacre, Tocha } from '../ui/fantasia'
 import { Icone } from '../ui/Icone'
 import { classeBotaoContorno, classeBotaoIconeFolha, classeBotaoTinta, classeCampo, condensado } from '../ui/estilosArquivo'
-import { sinal, useEnvioFicha, type PropsFicha, type Rolador } from './comum'
+import { sinal, useEnvioFicha, useFocoDeReserva, type PropsFicha, type Rolador } from './comum'
 import { Botao, BotaoRolar, Marcar, Secao } from './pecas'
 
 type PropsSecao = PropsFicha & { rolador: Rolador }
@@ -21,18 +21,25 @@ const AJUSTES = [
 export function Vida({ ficha, podeEditar, onAtualizada, rolador }: PropsSecao) {
   const envio = useEnvioFicha(ficha.id, onAtualizada)
   const [valor, setValor] = useState('')
+  const [critico, setCritico] = useState(false)
   const { estado } = ficha.calculado
+  const idVida = `ficha-${ficha.id}-vida`
+  const focoDaMorte = useFocoDeReserva(idVida)
+  const caido = estado === 'CAIDO' || estado === 'ESTAVEL'
   const numero = Number(valor)
   const valido = valor.trim() !== '' && Number.isInteger(numero) && numero >= 0 && numero <= 999
 
   async function aplicar(chave: (typeof AJUSTES)[number]['chave']) {
-    if (await envio.enviar(chave, 'POST', '/vida', { [chave]: numero })) setValor('')
+    const extra = chave === 'dano' && caido && critico ? { critico } : {}
+    if (!await envio.enviar(chave, 'POST', '/vida', { [chave]: numero, ...extra })) return
+    setValor('')
+    setCritico(false)
   }
 
   return (
     <Secao titulo="Vida" envio={envio}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-datilo text-3xl leading-none" aria-live="polite">
+        <p id={idVida} tabIndex={-1} className="font-datilo text-3xl leading-none" aria-live="polite">
           {ficha.pv_atual}<span className="text-xl text-tinta-600">/{ficha.pv_maximo_cache}</span>
           {ficha.pv_temp > 0 && <span className="ml-2 font-arquivo text-sm font-bold">+{ficha.pv_temp} temporários</span>}
         </p>
@@ -56,7 +63,10 @@ export function Vida({ ficha, podeEditar, onAtualizada, rolador }: PropsSecao) {
           ))}
         </div>
       )}
-      {estado !== 'ATIVO' && <Morte ficha={ficha} rolador={rolador} />}
+      {podeEditar && caido && (
+        <Marcar rotulo="O dano é de acerto crítico (conta duas falhas)" checked={critico} onChange={(e) => setCritico(e.target.checked)} />
+      )}
+      {estado !== 'ATIVO' && <div {...focoDaMorte}><Morte ficha={ficha} rolador={rolador} /></div>}
     </Secao>
   )
 }
@@ -184,6 +194,19 @@ export function Condicoes({ ficha, podeEditar, onAtualizada }: PropsSecao) {
   const envio = useEnvioFicha(ficha.id, onAtualizada)
   const { exaustao, condicoes } = ficha
   const ocupado = envio.pendente !== null
+  // A lista vai inteira: cada clique parte da última pedida, não da que o servidor ainda não devolveu, e os
+  // pedidos saem em fila. Se um falhar, as caixas voltam ao que está gravado.
+  const [pedida, setPedida] = useState<string[] | null>(null)
+  const fila = useRef(Promise.resolve())
+  const marcadas = pedida ?? condicoes
+  function marcar(chave: string, entra: boolean) {
+    const lista = entra ? [...marcadas, chave] : marcadas.filter((c) => c !== chave)
+    setPedida(lista)
+    fila.current = fila.current.then(async () => {
+      await envio.enviar('condicoes', 'PATCH', '', { condicoes: lista })
+      setPedida((atual) => (atual === lista ? null : atual))
+    })
+  }
   const mudarExaustao = (nova: number) => envio.enviar('exaustao', 'PATCH', '', { exaustao: nova })
   return (
     <Secao titulo="Condições" envio={envio}>
@@ -213,9 +236,7 @@ export function Condicoes({ ficha, podeEditar, onAtualizada }: PropsSecao) {
           <summary className="cursor-pointer rounded-sm py-1 font-bold underline decoration-tinta-600 underline-offset-4 focus-visible:outline-2 focus-visible:outline-tinta-900">Marcar condições</summary>
           <div className="mt-1 grid grid-cols-2 gap-x-3 @min-[30rem]:grid-cols-3">
             {Object.entries(NOME_CONDICAO).map(([chave, nome]) => (
-              <Marcar key={chave} rotulo={nome} checked={condicoes.includes(chave)}
-                // A lista vai inteira: enquanto uma mudança não volta, a próxima esperaria uma lista velha.
-                onChange={(e) => !ocupado && envio.enviar('condicoes', 'PATCH', '', { condicoes: e.target.checked ? [...condicoes, chave] : condicoes.filter((c) => c !== chave) })} />
+              <Marcar key={chave} rotulo={nome} checked={marcadas.includes(chave)} onChange={(e) => marcar(chave, e.target.checked)} />
             ))}
           </div>
         </details>
@@ -293,7 +314,8 @@ export function Conjuracao({ ficha, podeEditar, onAtualizada, rolador }: PropsSe
         const livres = total - gastos
         return (
           <div key={alvo} role="group" aria-label={`Espaços de magia: ${rotulo}`} className="flex items-center gap-2">
-            <span className="w-20 shrink-0">{rotulo}</span>
+            {/* Sem shrink-0: no painel estreito, com quatro joias, a largura do rótulo cede e o número não sai da folha. */}
+            <span className="w-20">{rotulo}</span>
             <span className="flex flex-1">
               {Array.from({ length: total }, (_, i) => {
                 const cheia = i < livres

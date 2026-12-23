@@ -1,14 +1,21 @@
 import { useState } from 'react'
 import { Alerta, Spinner } from '../ui/Feedback'
 import { classeBotaoTinta, classeCampo } from '../ui/estilosArquivo'
-import { useEnvioFicha, type PropsFicha } from './comum'
+import { focarDepois, useEnvioFicha, type PropsFicha } from './comum'
 
 // Texto livre: dinheiro e coisas soltas. Arma e item com descrição própria vão na aba Itens.
 export function AbaInventarioDnd({ ficha, podeEditar, onAtualizada }: PropsFicha) {
   const salvo = ficha.inventario ?? ''
-  const [texto, setTexto] = useState(salvo)
+  // Só o que a pessoa digitou e ainda não salvou: sem rascunho, o campo acompanha o que os outros salvam.
+  const [rascunho, setRascunho] = useState<string | null>(null)
+  const texto = rascunho ?? salvo
   const { enviar, pendente, lento, erro } = useEnvioFicha(ficha.id, onAtualizada)
   const salvando = pendente !== null
+  const idSalvo = `inventario-${ficha.id}-salvo`
+
+  async function salvar() {
+    if (await enviar('inventario', 'PATCH', '', { inventario: texto })) focarDepois(idSalvo, () => setRascunho(null))
+  }
 
   if (!podeEditar) {
     return salvo.trim()
@@ -17,16 +24,16 @@ export function AbaInventarioDnd({ ficha, podeEditar, onAtualizada }: PropsFicha
   }
   return (
     <div className="space-y-3">
-      <textarea aria-label="Inventário" rows={8} maxLength={10000} value={texto} onChange={(e) => setTexto(e.target.value)} disabled={salvando}
+      <textarea aria-label="Inventário" rows={8} maxLength={10000} value={texto} onChange={(e) => setRascunho(e.target.value === salvo ? null : e.target.value)} disabled={salvando}
         placeholder="Anotações livres: moedas, itens soltos, tesouros..." className={`${classeCampo} text-sm`} />
       {erro && <Alerta tom="papel" mensagem={erro} />}
-      {texto !== salvo || salvando ? (
-        <button type="button" onClick={() => enviar('inventario', 'PATCH', '', { inventario: texto })} disabled={salvando} className={classeBotaoTinta}>
+      {rascunho !== null ? (
+        <button type="button" onClick={salvar} disabled={salvando} className={classeBotaoTinta}>
           {lento && <Spinner tamanho="sm" />}
           {salvando ? 'Salvando...' : 'Salvar inventário'}
         </button>
       ) : (
-        <p role="status" className="text-tinta-700">Inventário salvo.</p>
+        <p id={idSalvo} tabIndex={-1} role="status" className="text-tinta-700">Inventário salvo.</p>
       )}
     </div>
   )

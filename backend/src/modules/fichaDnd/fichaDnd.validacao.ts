@@ -17,7 +17,7 @@ export const inteiro = (rotulo: string, min: number, max: number): Leitor<number
   return v as number
 }
 
-const logico = (rotulo: string): Leitor<boolean> => (v) => {
+export const logico = (rotulo: string): Leitor<boolean> => (v) => {
   if (typeof v !== 'boolean') throw new AppError(`${rotulo} deve ser true ou false`, 400)
   return v
 }

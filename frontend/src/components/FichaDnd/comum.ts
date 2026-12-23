@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type FocusEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { useAtrasado } from '../../hooks/useAtrasado'
 import type { AlvoDnd, ResultadoNaArma } from '../../hooks/useRolarTeste'
@@ -15,6 +15,21 @@ export const descreverClasses = (classes: ClasseDaFicha[]) =>
 export function focarDepois(id: string, mudar: () => void) {
   flushSync(mudar)
   document.getElementById(id)?.focus()
+}
+
+// O controle em foco pode sumir porque a ficha mudou (a última rolagem contra a morte, a estrela tirada): o foco vai
+// para o vizinho fixo, não para o começo da página. Quando o elemento sai da tela, o React não chama o onBlur.
+export function useFocoDeReserva(idReserva: string) {
+  const emFoco = useRef<Element | null>(null)
+  useEffect(() => {
+    if (!emFoco.current || emFoco.current.isConnected) return
+    emFoco.current = null
+    if (document.activeElement === document.body) document.getElementById(idReserva)?.focus()
+  })
+  return {
+    onFocus: (e: FocusEvent) => { emFoco.current = e.target },
+    onBlur: () => { emFoco.current = null },
+  }
 }
 
 // Sem `rolar` (quem não pode editar a ficha), os valores aparecem só como texto.

@@ -53,11 +53,11 @@ function CamposDeClasses({ linhas, onMudar }: { linhas: LinhaClasse[]; onMudar: 
             <span className="font-bold">{i === 0 ? 'Classe inicial' : `Classe ${i + 1}`}</span>
             {i > 0 && (
               <span className="flex gap-4">
-                <button type="button" className={classeLinkPapel}
+                <button type="button" className={`inline-flex min-h-6 items-center ${classeLinkPapel}`}
                   onClick={() => focarDepois(idDe(linha), () => onMudar([linha, ...linhas.filter((l) => l !== linha)]))}>
                   Tornar inicial
                 </button>
-                <button type="button" className={classeLinkPapel} aria-label={`Tirar classe ${i + 1}`}
+                <button type="button" className={`inline-flex min-h-6 items-center ${classeLinkPapel}`} aria-label={`Tirar classe ${i + 1}`}
                   onClick={() => focarDepois('adicionar-classe', () => onMudar(linhas.filter((l) => l !== linha)))}>
                   Tirar
                 </button>

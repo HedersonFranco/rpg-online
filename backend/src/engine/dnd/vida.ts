@@ -1,3 +1,4 @@
+import { rolar, type PedidoRolagem } from '../rolagem.js'
 import { CLASSES_DND, modificador, type ClasseDnd } from './catalogo.js'
 
 // Vida, morte e descansos da quinta edição (docs/DND.md). Cada função recebe a ficha como está no banco e
@@ -22,7 +23,8 @@ export function estadoDaVida(v: Pick<VidaDnd, 'pv_atual' | 'exaustao' | 'morteSu
   return v.morteSucessos >= 3 ? 'ESTAVEL' : 'CAIDO'
 }
 
-export function sofrerDano(v: VidaDnd, dano: number) {
+// `critico`: só muda alguma coisa para quem já está com 0 PV.
+export function sofrerDano(v: VidaDnd, dano: number, critico = false) {
   const absorvido = Math.min(v.pv_temp, dano)
   const resto = dano - absorvido
   const depois = { pv_atual: v.pv_atual, pv_temp: v.pv_temp - absorvido, morteSucessos: v.morteSucessos, morteFalhas: v.morteFalhas }
@@ -32,7 +34,7 @@ export function sofrerDano(v: VidaDnd, dano: number) {
   depois.pv_atual = Math.max(0, v.pv_atual - resto)
   if (resto - v.pv_atual >= v.pv_maximo_cache) return { ...depois, morteSucessos: 0, morteFalhas: 3 } // morte instantânea
   if (v.pv_atual === 0) {
-    depois.morteFalhas = Math.min(3, v.morteFalhas + 1)
+    depois.morteFalhas = Math.min(3, v.morteFalhas + (critico ? 2 : 1))
     if (v.morteSucessos >= 3) depois.morteSucessos = 0 // deixa de ser estável e recomeça a contagem
   }
   return depois
@@ -84,7 +86,7 @@ export function descansoLongo(v: VidaDnd) {
   }
 }
 
-// Gastar um dado de vida: o pedido vai para rolar(); `classe` é a linha que soma 1 em dadosVidaGastos.
+// Gastar um dado de vida: o pedido vai para rolarDadoDeVida(); `classe` é a linha que soma 1 em dadosVidaGastos.
 export function pedidoDadoDeVida(
   ficha: VidaDnd & { con: number; classes: { classe: ClasseDnd; nivel: number; dadosVidaGastos: number }[] },
   dado: number,
@@ -95,4 +97,8 @@ export function pedidoDadoDeVida(
   return { classe: linha.classe, nomeTeste: `Dado de vida (d${dado})`, pedido: { quantidade: 1, faces: dado, modificador: modificador(ficha.con) } }
 }
 
-export const curarComDadoDeVida = (v: VidaDnd, total: number) => curar(v, Math.max(1, total))
+// Constituição negativa nunca zera a cura: o mínimo é 1, também no bilhete que a mesa vê.
+export function rolarDadoDeVida(pedido: PedidoRolagem, aleatorio?: (faces: number) => number) {
+  const r = rolar(pedido, aleatorio)
+  return { ...r, total: Math.max(1, r.total) }
+}

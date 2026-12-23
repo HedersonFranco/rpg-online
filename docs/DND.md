@@ -49,15 +49,23 @@ Nenhuma outra atribuição à Wizards.
   as tabelas de classe única). Quando há Paladino **e** Patrulheiro, arredonda cada um (o SRD é ambíguo).
 - **Magia de pacto** (Bruxo): espaços à parte, voltam no descanso curto ou longo.
 - **Crítico:** 20 natural; `margemCritico` cobre quem acerta crítico com 19 ou 18. Dobra **todos** os dados
-  (inclusive o dano extra), nunca os bônus fixos. 20 natural sempre acerta, 1 natural sempre erra.
+  (inclusive o dano extra), nunca os bônus fixos. 20 natural sempre acerta, 1 natural sempre erra. Na margem abaixo
+  de 20 o acerto **não** é automático: sai como ameaça (`ameacaCritico`), e a mesa compara o total com a CA.
 - **Ataque com arma** = d20 + prof (se `proficiente`) + mod + `bonusMagico`. Atributo: corpo a corpo → For;
   à distância → Des; com `acuidade` → o maior entre os dois. **Dano** = dados + mod + `bonusMagico` + extra.
+  Aceita número sem dado (ataque desarmado e zarabatana causam 1). Até 50 dados digitados; o crítico, até 100.
 - **Morte:** com 0 PV, d20 (− exaustão). ≥ 10 sucesso, senão falha; 1 natural = duas falhas; 20 natural = volta
   com 1 PV. Três sucessos = estável, três falhas = morto. Recuperar PV zera a contagem. Estável ou morto não rola.
-- **Dano:** tira primeiro dos PV temporários; PV nunca passa de 0 a máximo. Dano com 0 PV: uma falha na morte (e
-  deixa de ser estável). Se o que sobra depois de chegar a 0 (ou o dano recebido já em 0) ≥ PV máximo: morto.
-- **Descanso curto:** volta os espaços de pacto. Dados de vida gastos um a um: dado + Con, mínimo 1 PV.
-- **Descanso longo:** exige ≥ 1 PV. Todos os PV, todos os dados de vida, todos os espaços, PV temporários a 0,
+- **Dano:** tira primeiro dos PV temporários; PV nunca passa de 0 a máximo. Dano com 0 PV: uma falha na morte, duas se
+  veio de acerto crítico (e deixa de ser estável). Temporários que absorvem todo o dano: nenhuma falha.
+  Se o que sobra depois de chegar a 0 (ou o dano recebido já em 0) ≥ PV máximo: morto.
+- **Descanso curto:** volta os espaços de pacto. Dados de vida gastos um a um: dado + Con, mínimo 1 PV
+  (o total do bilhete já traz o mínimo).
+- **Quem descansa:** descanso curto, longo e dado de vida exigem estar vivo e com 1 PV ou mais. Morto por exaustão 6
+  não descansa: antes, a mesa baixa a exaustão.
+- **Máximo de Vida que muda** (nível, Constituição, `pv_ajuste`): se sobe, a Vida atual fica como está; se cai abaixo
+  da atual, a atual desce junto.
+- **Descanso longo:** volta todos os PV, todos os dados de vida, todos os espaços, PV temporários a 0,
   exaustão −1, contagem de morte zerada.
 
 ### Classes
@@ -133,7 +141,7 @@ dono da ficha ou mestre (senão 403). Toda escrita devolve `{ ficha }` e emite `
 | `PATCH /fichas-dnd/:id` | textos, atributos, `pv_ajuste, tipoArmadura, armaduraBase, escudo, ca_bonus, iniciativa_bonus, deslocamento, inspiracao, exaustao, condicoes, salvaguardasExtras, inventario`. PV **não** entra aqui |
 | `PUT /fichas-dnd/:id/classes` | `{ classes: [{ classe, nivel, subclasse }] }` — a primeira é a inicial; preserva dados de vida gastos |
 | `POST /fichas-dnd/:id/pericias` | `{ pericia, grau: 'NENHUM'\|'PROFICIENTE'\|'ESPECIALISTA' }` |
-| `POST /fichas-dnd/:id/vida` | um só de `{ dano }`, `{ cura }`, `{ temporarios }` (inteiro ≥ 0) |
+| `POST /fichas-dnd/:id/vida` | um só de `{ dano, critico? }`, `{ cura }`, `{ temporarios }` (inteiro ≥ 0); `critico` só conta com 0 PV |
 | `POST /fichas-dnd/:id/espacos` | `{ circulo: 1..9 \| 'pacto', gastos }` |
 | `POST /fichas-dnd/:id/descanso` | `{ tipo: 'curto'\|'longo' }` |
 | `POST /fichas-dnd/:id/entradas` · `PATCH`/`DELETE .../entradas/:entradaId` | campos do tipo; campo de outro tipo → 400 |
@@ -148,8 +156,8 @@ rodam em transação com `travar(tx, 'ficha-dnd:' + id)`: dois cliques juntos n�
 `pericia`/`atributo`/`salvaguarda` + `nome` (chave) · `iniciativa` · `morte` · `dadoVida` + `dado` (6|8|10|12) ·
 `ataque`/`dano`/`critico` + `entradaId` · `ataqueMagico` + `classe`. `dano` e `critico` valem também para magia com
 `dano`. `morte` e `dadoVida` alteram a ficha: gravam e emitem `ficha:atualizada`. Só rola quem pode editar.
-`Rolagem` ganha dois opcionais: `natural?: 'critico' | 'falha'` (d20 de ataque que atingiu a margem, ou 1 natural)
-e `teste.vantagem?`. Aqui `teste.d20` é 1 ou 2, nunca −1.
+`Rolagem` ganha dois opcionais: `natural?: 'critico' | 'falha'` (ataque com 20 ou 1 natural) e `teste.vantagem?`. O
+d20 que atinge a margem da arma sem ser 20 usa o `ameacaCritico` que já existia. Aqui `teste.d20` é 1 ou 2, nunca −1.
 `turno:rolarIniciativa` e `turno:iniciar` aceitam estas fichas como `FICHA`.
 
 ### Token
