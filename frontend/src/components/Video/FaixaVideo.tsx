@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSalaSocket } from '../../hooks/useSocket'
 import { useVideoChamada, type ModoCamera } from '../../hooks/useVideoChamada'
 import type { EstadoPar } from '../../services/malhaVideo'
 import type { SalaDetalhe, Usuario } from '../../services/tipos'
@@ -67,12 +68,14 @@ export function FaixaVideo({ sala, usuario, video, grade }: {
   video: ReturnType<typeof useVideoChamada>
   grade: boolean
 }) {
+  const { combate } = useSalaSocket()
   const total = sala.membros.length
   const colunas = total <= 3 ? total : Math.ceil(Math.sqrt(total))
   // A régua é dividida com o turno (que cresce 1, ou 2 em combate): as fotos ficam com ~metade
-  // (~1/3 em combate). O turno nunca encolhe abaixo do que os botões dele precisam.
+  // (~1/3 em combate). Em combate e com o centro abaixo de 900px os dois não cabem lado a lado: as fotos
+  // tomam a linha toda e o turno desce. Pela largura, não pelo nome da vez, para o mapa não pular a cada turno.
   return (
-    <section aria-label="Participantes" className={grade ? 'min-h-0 flex-1' : 'flex min-w-0 grow basis-32 items-center'}>
+    <section aria-label="Participantes" className={grade ? 'min-h-0 flex-1' : `flex min-w-0 grow basis-32 items-center ${combate ? '@max-[56.25rem]:basis-full' : ''}`}>
       <ul style={grade ? { gridTemplateColumns: `repeat(${colunas}, minmax(0, 1fr))` } : undefined}
         className={grade ? 'grid h-full auto-rows-[minmax(6rem,1fr)] gap-2 overflow-y-auto' : 'flex min-w-0 items-center gap-2 overflow-x-auto py-1'}>
         {sala.membros.map((membro) => {
