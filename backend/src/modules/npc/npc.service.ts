@@ -12,15 +12,19 @@ type DadosNpc = {
   pe?: number | null
   san?: number | null
   pd?: number | null
+  ca?: number | null
   atributos?: string | null
   pastaId?: string | null
 }
 
 const CAMPOS_POR_SISTEMA = {
-  ORDEM_PARANORMAL_1: { permitidos: ['pv', 'pe', 'san'], proibidos: ['pd'] },
-  ORDEM_PARANORMAL_2: { permitidos: ['pv', 'pd'], proibidos: ['pe', 'san'] },
+  ORDEM_PARANORMAL_1: { permitidos: ['pv', 'pe', 'san'], proibidos: ['pd', 'ca'] },
+  ORDEM_PARANORMAL_2: { permitidos: ['pv', 'pd'], proibidos: ['pe', 'san', 'ca'] },
+  DND_2024: { permitidos: ['pv', 'ca'], proibidos: ['pe', 'san', 'pd'] },
 } as const
 
+// O maior que cabe na coluna: acima disso o banco recusaria (500).
+const MAXIMO_INTEIRO = 2_147_483_647
 const LIMITE_ATRIBUTOS = 4000 // o mesmo da descrição de uma entrada da ficha
 
 function validarEstatisticas(dados: DadosNpc, sistema: keyof typeof CAMPOS_POR_SISTEMA) {
@@ -34,7 +38,7 @@ function validarEstatisticas(dados: DadosNpc, sistema: keyof typeof CAMPOS_POR_S
   }
   for (const campo of CAMPOS_POR_SISTEMA[sistema].permitidos) {
     const valor = dados[campo]
-    if (valor !== undefined && valor !== null && (!Number.isInteger(valor) || valor < 0)) {
+    if (valor !== undefined && valor !== null && (!Number.isInteger(valor) || valor < 0 || valor > MAXIMO_INTEIRO)) {
       throw new AppError(`Campo "${campo}" deve ser um inteiro maior ou igual a 0`, 400)
     }
   }
@@ -68,6 +72,7 @@ export async function criarNpc(usuarioId: string, salaId: string, dados: DadosNp
         pe: dados.pe ?? null,
         san: dados.san ?? null,
         pd: dados.pd ?? null,
+        ca: dados.ca ?? null,
         atributos: dados.atributos ?? null,
         pastaId: dados.pastaId ?? null,
       },
@@ -103,6 +108,7 @@ export async function atualizarNpc(usuarioId: string, npcId: string, dados: Dado
       pe: dados.pe,
       san: dados.san,
       pd: dados.pd,
+      ca: dados.ca,
       atributos: dados.atributos,
       pastaId: dados.pastaId,
     }),

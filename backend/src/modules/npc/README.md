@@ -24,8 +24,9 @@ Quem não é mestre recebe `403`; não-membro, `404` (via `garantirMestre`).
 - Leitura e escrita exigem papel `MESTRE` na sala do NPC.
 - `nome` obrigatório na criação (até 100 caracteres, `nomeObrigatorio()` de `lib/limites.ts`); no PATCH, se enviado, mesma regra. `atributos`: texto de até 4000 caracteres ou `null` (12/11/2026 — antes, sem teto, e número dava `500`).
 - Estatísticas por sistema da sala:
-  - `ORDEM_PARANORMAL_1`: aceita `pv`, `pe`, `san`; `pd` é rejeitado (`400`).
-  - `ORDEM_PARANORMAL_2`: aceita `pv`, `pd`; `pe` e `san` são rejeitados (`400`).
+  - `ORDEM_PARANORMAL_1`: aceita `pv`, `pe`, `san`; `pd` e `ca` são rejeitados (`400`).
+  - `ORDEM_PARANORMAL_2`: aceita `pv`, `pd`; `pe`, `san` e `ca` são rejeitados (`400`).
+  - `DND_2024`: aceita `pv`, `ca`; `pe`, `san` e `pd` são rejeitados (`400`).
   - Valores aceitos devem ser inteiros ≥ 0 ou `null`.
 - `atributos` é texto livre. Valores são gravados como enviados, sem cálculo.
 - **Avatar (RNF10, 10/11/2026):** só entra pelo `PUT /npcs/:id/avatar` — criação e PATCH ignoram `avatarUrl`. Mesma regra e mesmo motivo da ficha (ver `modules/ficha/README.md`): cada foto é um arquivo só deste NPC, e trocar, tirar ou apagar o NPC remove o antigo do disco.

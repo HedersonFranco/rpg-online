@@ -4,7 +4,7 @@ Fichas de personagem de Ordem Paranormal RPG v1.3 (OP1): atributos, NEX, recurso
 
 ## Rotas
 
-Criação e listagem ficam em `sala.routes.ts`; o resto em `/fichas` (`server.ts`). Todas exigem autenticação.
+Criação e listagem ficam em `sala.routes.ts` (em mesa `DND_2024`, o controller chama o módulo `fichaDnd`); o resto em `/fichas` (`server.ts`). Todas exigem autenticação.
 
 | Método | Caminho | Quem pode | O que faz |
 |---|---|---|---|

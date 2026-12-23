@@ -26,8 +26,9 @@ Quem não é mestre recebe `403`; não-membro, `404` (via `garantirMestre`/`busc
 - `mapaId` do mapa ativo deve ser string de um mapa da mesma sala, ou `null`.
 - Apagar mapa remove o arquivo do armazenamento; os tokens caem por cascade (`onDelete: Cascade` em `Token.mapa`) e `Sala.mapaAtivoId` vira `null` (`SetNull`).
 - Nome do mapa e do objeto no mapa: até 100 caracteres (`nomeObrigatorio()`).
-- Token: `x`/`y` números finitos com |valor| ≤ 100.000. No máximo um vínculo — ficha, NPC ou montaria (CHECK `token_um_vinculo` no banco, desde 22/10/2026; antes era `token_ficha_xor_npc`). Ficha/NPC precisam ser da mesma sala do mapa. Sem vínculo, `nome` é obrigatório.
+- Token: `x`/`y` números finitos com |valor| ≤ 100.000. No máximo um vínculo — ficha (de um dos sistemas), NPC ou montaria (CHECK `token_um_vinculo` no banco, desde 22/10/2026; antes era `token_ficha_xor_npc`). Ficha/NPC precisam ser da mesma sala do mapa. Sem vínculo, `nome` é obrigatório.
 - Dados expostos no token (`INCLUIR_DADOS_TOKEN`): da ficha, `id`, `nome`, `usuario_id`, `avatarUrl`, `pv_atual`, `pv_maximo_cache`; do NPC, só `id`, `nome`, `avatarUrl`; da montaria, `id`, `nome`, `imagemUrl`. Todo token traz `escala` (tamanho em relação ao padrão).
+- **Quinta edição (22/12/2026):** a coluna é `fichaDndId`, mas o token sai com `fichaId` e `ficha` nos mesmos campos (`apresentarToken()`, por onde passa todo token devolvido ou emitido). `POST /mapas/:id/tokens` recebe `fichaId` nos dois casos; a tabela vem do sistema da mesa.
 - Movimento (usado por `sockets/salaSocket.ts`, evento `token:mover`): `podeMoverToken` permite ao mestre qualquer token, e ao jogador o da própria ficha e qualquer montaria; quem não é mais membro não move nada. `salvarPosicaoToken` usa `updateMany`, então soltar um token já apagado não gera erro.
 - Tamanho (evento `token:escalar`): só token de montaria muda (`podeEscalarToken`, qualquer membro); `escalaValida` aceita de 0,25 a 10; `salvarEscalaToken` grava com `updateMany`.
 - Tempo real (`emitirParaSala`):
@@ -37,13 +38,13 @@ Quem não é mestre recebe `403`; não-membro, `404` (via `garantirMestre`/`busc
 
 ## Dependências
 
-- `lib/prisma.ts` — `Mapa`, `Token`, `Sala`, `Ficha`, `Npc`, `MembroSala`.
+- `lib/prisma.ts` — `Mapa`, `Token`, `Sala`, `Ficha`, `FichaDnd`, `Npc`, `MembroSala`.
 - `errors/AppError.ts` — erros com status HTTP.
 - `lib/armazenamento.ts` — `detectarTipoImagem`, `salvarArquivo`, `removerArquivo`.
 - `modules/sala/sala.service.ts` — `buscarSalaOuFalhar` e `garantirMestre`.
 - `sockets/emissor.ts` — `emitirParaSala`.
 - `middlewares/auth.ts` — `autenticar`; `middlewares/upload.ts` — `uploadMapa` (em `sala.routes.ts`).
-- Usado por: `sockets/salaSocket.ts` (`coordenadaValida`, `podeMoverToken`, `salvarPosicaoToken`, `escalaValida`, `podeEscalarToken`, `salvarEscalaToken`) e `modules/montaria` (`coordenadaValida`, `INCLUIR_DADOS_TOKEN`).
+- Usado por: `sockets/salaSocket.ts` (`coordenadaValida`, `podeMoverToken`, `salvarPosicaoToken`, `escalaValida`, `podeEscalarToken`, `salvarEscalaToken`) e `modules/montaria` (`coordenadaValida`, `criarTokenNoMapa`).
 
 ## Testes
 

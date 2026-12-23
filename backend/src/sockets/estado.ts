@@ -9,11 +9,13 @@ export const INSTANCIA_SERVIDOR = randomUUID()
 export type Rolagem = (ResultadoRolagem | ResultadoExpressao) & {
   rotulo?: string
   // Rolagem da ficha, para o bilhete compacto ("INV (INT) · Franco" ⬡3 +5); d20 = -1 quando o atributo é 0.
-  teste?: { sigla: string; atributo: string | null; ficha: string; d20: number; bonus: number }
+  teste?: { sigla: string; atributo: string | null; ficha: string; d20: number; bonus: number; vantagem?: 'vantagem' | 'desvantagem' }
   // Rolagem do mestre: só os mestres a recebem (e ela não fica como "última rolagem" da sala).
   secreta?: true
   // Ataque com arma: o d20 que valeu atingiu a margem (se acertar, é crítico — quem compara é a mesa).
   ameacaCritico?: true
+  // Quinta edição, só em ataque: o d20 que valeu atingiu a margem de crítico, ou foi 1 natural.
+  natural?: 'critico' | 'falha'
   id: string
   autor: { id: string; nome: string }
   criadoEm: string
