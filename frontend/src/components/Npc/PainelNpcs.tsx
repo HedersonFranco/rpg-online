@@ -18,19 +18,20 @@ import {
   condensado,
 } from '../ui/estilosArquivo'
 
-type CampoNumero = 'pv' | 'pe' | 'san' | 'pd'
+type CampoNumero = 'pv' | 'pe' | 'san' | 'pd' | 'ca'
 
 // Cada sistema tem os seus recursos; o backend recusa campo do sistema errado.
 const CAMPOS: Record<Sistema, { chave: CampoNumero; rotulo: string }[]> = {
   ORDEM_PARANORMAL_1: [{ chave: 'pv', rotulo: 'PV' }, { chave: 'pe', rotulo: 'PE' }, { chave: 'san', rotulo: 'SAN' }],
   ORDEM_PARANORMAL_2: [{ chave: 'pv', rotulo: 'PV' }, { chave: 'pd', rotulo: 'PD' }],
+  DND_2024: [{ chave: 'pv', rotulo: 'PV' }, { chave: 'ca', rotulo: 'CA' }],
 }
 
 type Rascunho = { nome: string; atributos: string } & Record<CampoNumero, string>
 
 function rascunhoDe(npc?: NpcDetalhe): Rascunho {
   const txt = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v))
-  return { nome: npc?.nome ?? '', atributos: npc?.atributos ?? '', pv: txt(npc?.pv), pe: txt(npc?.pe), san: txt(npc?.san), pd: txt(npc?.pd) }
+  return { nome: npc?.nome ?? '', atributos: npc?.atributos ?? '', pv: txt(npc?.pv), pe: txt(npc?.pe), san: txt(npc?.san), pd: txt(npc?.pd), ca: txt(npc?.ca) }
 }
 
 // Só manda os campos do sistema da mesa; vazio vira null (sem valor).
@@ -167,7 +168,7 @@ export function PainelNpcs({ salaId, sistema }: { salaId: string; sistema: Siste
       {npcs.length === 0 && editando !== 'novo' && (
         <PastaVazia>
           <p className={`text-xl text-kraft-300 ${classeTituloArquivo}`}>Nenhum NPC nesta mesa</p>
-          <p className="mt-2 text-sm text-grafite-300">Crie monstros, cultistas e testemunhas para usar como tokens.</p>
+          <p className="mt-2 text-sm text-grafite-300">Crie monstros, {sistema === 'DND_2024' ? 'guardas e aldeões' : 'cultistas e testemunhas'} para usar como tokens.</p>
         </PastaVazia>
       )}
 

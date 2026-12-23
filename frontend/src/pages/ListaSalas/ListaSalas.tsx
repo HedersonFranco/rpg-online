@@ -8,6 +8,7 @@ import { NOME_SISTEMA, type SalaDetalhe, type SalaNaLista, type SalaResumo, type
 import { Alerta, Carregando, Spinner } from '../../components/ui/Feedback'
 import { Icone } from '../../components/ui/Icone'
 import { CarimboPapel, Folha, Pasta, PastaVazia, PlacaGaveta } from '../../components/ui/arquivo'
+import { Capa } from '../../components/ui/fantasia'
 import {
   classeBotaoArquivo,
   classeBotaoContorno,
@@ -54,7 +55,7 @@ function FormCriarMesa({ mesasComoDono }: { mesasComoDono: number | null }) {
       <div>
         <label htmlFor="nome-mesa" className={classeRotulo}>Nome da mesa</label>
         <input id="nome-mesa" required value={nome} onChange={(e) => setNome(e.target.value)}
-          disabled={enviando} className={classeCampo} placeholder="Ex.: Operação Casarão" />
+          disabled={enviando} className={classeCampo} placeholder="Ex.: Mesa de sexta" />
       </div>
       <div>
         <label htmlFor="sistema" className={classeRotulo}>Sistema de regras</label>
@@ -63,6 +64,7 @@ function FormCriarMesa({ mesasComoDono }: { mesasComoDono: number | null }) {
           <option value="" disabled>Escolha o sistema</option>
           <option value="ORDEM_PARANORMAL_1">{NOME_SISTEMA.ORDEM_PARANORMAL_1}</option>
           <option value="ORDEM_PARANORMAL_2">{NOME_SISTEMA.ORDEM_PARANORMAL_2}</option>
+          <option value="DND_2024">{NOME_SISTEMA.DND_2024}</option>
         </select>
         <p className="mt-1 text-xs text-tinta-700">Não dá pra trocar depois — as fichas herdam o sistema da mesa.</p>
       </div>
@@ -120,15 +122,32 @@ function FormEntrarComConvite() {
 }
 
 // Aba da pasta: o sistema da mesa, curto o bastante para caber.
-const ABA_SISTEMA: Record<Sistema, string> = {
+const ABA_SISTEMA: Record<Exclude<Sistema, 'DND_2024'>, string> = {
   ORDEM_PARANORMAL_1: 'Ordem Paranormal',
   ORDEM_PARANORMAL_2: 'Ordem Paranormal II · playtest',
 }
 
 function PastaDaMesa({ sala, souDono }: { sala: SalaNaLista; souDono: boolean }) {
+  const classeLink = 'pasta-gaveta block h-full rounded-[5px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-kraft-300'
+  const rotulo = `${sala.nome} — ${NOME_SISTEMA[sala.sistema]}`
+  if (sala.sistema === 'DND_2024') {
+    return (
+      <Link to={`/salas/${sala.id}`} aria-label={rotulo} className={`mundo-fantasia ${classeLink}`}>
+        <Capa titulo={NOME_SISTEMA[sala.sistema]} className="h-full">
+          <p className="font-titulo text-2xl leading-tight font-bold break-words">{sala.nome}</p>
+          <div className="flex items-end justify-between gap-3">
+            <p className="text-sm leading-tight text-papel-200">
+              Aberta em {new Date(sala.createdAt).toLocaleDateString('pt-BR')}
+              {souDono && <><br />Criada por você</>}
+            </p>
+            {sala.papel && <CarimboPapel papel={sala.papel} />}
+          </div>
+        </Capa>
+      </Link>
+    )
+  }
   return (
-    <Link to={`/salas/${sala.id}`} aria-label={`${sala.nome} — ${NOME_SISTEMA[sala.sistema]}`}
-      className="pasta-gaveta block h-full rounded-[5px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-kraft-300">
+    <Link to={`/salas/${sala.id}`} aria-label={rotulo} className={classeLink}>
       <Pasta aba={ABA_SISTEMA[sala.sistema]} className="h-full">
         <div className="flex h-full min-h-44 flex-col justify-between gap-4 p-4">
           <p className={`rounded-[2px] bg-papel-50 px-3 py-2.5 text-xl leading-tight font-bold break-words text-tinta-900 shadow-[0_1px_2px_rgb(0_0_0/0.25)] ${condensado}`}>
@@ -144,6 +163,39 @@ function PastaDaMesa({ sala, souDono }: { sala: SalaNaLista; souDono: boolean })
         </div>
       </Pasta>
     </Link>
+  )
+}
+
+function GradeDeMesas({ salas, usuarioId }: { salas: SalaNaLista[]; usuarioId: string }) {
+  return (
+    <ul className="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+      {salas.map((sala) => (
+        <li key={sala.id}>
+          <PastaDaMesa sala={sala} souDono={sala.donoId === usuarioId} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+// Um jogo só: a grade direto, sem título. Com os dois, uma seção para cada (as duas edições de Ordem
+// ficam juntas: a aba da pasta já diz qual é).
+function MesasPorSistema({ salas, usuarioId }: { salas: SalaNaLista[]; usuarioId: string }) {
+  const fantasia = salas.filter((s) => s.sistema === 'DND_2024')
+  const ordem = salas.filter((s) => s.sistema !== 'DND_2024')
+  if (!fantasia.length || !ordem.length) return <GradeDeMesas salas={salas} usuarioId={usuarioId} />
+  const classeTitulo = 'mb-5 border-b border-arquivo-700 pb-2 text-2xl leading-none text-kraft-300'
+  return (
+    <div className="space-y-12">
+      <section aria-labelledby="titulo-ordem">
+        <h2 id="titulo-ordem" className={`${classeTitulo} ${classeTituloArquivo}`}>Ordem Paranormal</h2>
+        <GradeDeMesas salas={ordem} usuarioId={usuarioId} />
+      </section>
+      <section aria-labelledby="titulo-fantasia" className="mundo-fantasia">
+        <h2 id="titulo-fantasia" className={`${classeTitulo} font-bold`}>Quinta edição</h2>
+        <GradeDeMesas salas={fantasia} usuarioId={usuarioId} />
+      </section>
+    </div>
   )
 }
 
@@ -198,13 +250,7 @@ export default function ListaSalas() {
             </PastaVazia>
           )}
           {estado.tipo === 'ok' && estado.dados.length > 0 && (
-            <ul className="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-              {estado.dados.map((sala) => (
-                <li key={sala.id}>
-                  <PastaDaMesa sala={sala} souDono={sala.donoId === usuario.id} />
-                </li>
-              ))}
-            </ul>
+            <MesasPorSistema salas={estado.dados} usuarioId={usuario.id} />
           )}
         </section>
 
