@@ -15,7 +15,7 @@ Fichas da quinta edição (mesa `DND_2024`). O contrato — regras, campos, JSON
 | DELETE | `/fichas-dnd/:id` | dono ou mestre | Apaga a ficha, a foto e os tokens dela (204). |
 | PUT | `/fichas-dnd/:id/classes` | dono ou mestre | Troca a lista inteira; a primeira é a inicial. |
 | POST | `/fichas-dnd/:id/pericias` | dono ou mestre | Grau de uma perícia. |
-| POST | `/fichas-dnd/:id/vida` | dono ou mestre | Um só de `dano`, `cura`, `temporarios` (0 a 999). |
+| POST | `/fichas-dnd/:id/vida` | dono ou mestre | Um só de `dano`, `cura`, `temporarios` (0 a 999). Com `dano`, `critico: true` conta duas falhas em quem está com 0 PV. |
 | POST | `/fichas-dnd/:id/espacos` | dono ou mestre | Quantos espaços do círculo (ou do pacto) estão gastos. |
 | POST | `/fichas-dnd/:id/descanso` | dono ou mestre | `curto` ou `longo`. |
 | POST · PATCH · DELETE | `/fichas-dnd/:id/entradas[/:entradaId]` | dono ou mestre | Magias, características, talentos e itens. |

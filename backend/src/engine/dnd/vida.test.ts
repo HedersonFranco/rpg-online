@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  aplicarMorte, curar, curarComDadoDeVida, descansoCurto, descansoLongo, estadoDaVida, pedidoDadoDeVida, RegraDndViolada, sofrerDano, type VidaDnd,
+  aplicarMorte, curar, descansoCurto, descansoLongo, estadoDaVida, pedidoDadoDeVida, RegraDndViolada, rolarDadoDeVida, sofrerDano, type VidaDnd,
 } from './vida.js'
 
 const vida = (campos: Partial<VidaDnd> = {}): VidaDnd => ({
@@ -30,6 +30,14 @@ describe('dano', () => {
     expect(sofrerDano(caido(), 11)).toMatchObject({ morteFalhas: 1 })
     expect(sofrerDano(caido(), 12)).toMatchObject({ morteFalhas: 3 })
     expect(sofrerDano(caido({ morteFalhas: 3 }), 1)).toMatchObject({ morteFalhas: 3 })
+  })
+
+  it('crítico: duas falhas em quem está caído, sem passar de três; em quem está de pé não muda nada', () => {
+    expect(sofrerDano(caido(), 1, true)).toMatchObject({ morteFalhas: 2 })
+    expect(sofrerDano(caido({ morteFalhas: 2 }), 1, true)).toMatchObject({ morteFalhas: 3 })
+    expect(sofrerDano(caido({ morteSucessos: 3 }), 1, true)).toMatchObject({ morteSucessos: 0, morteFalhas: 2 })
+    expect(sofrerDano(caido({ pv_temp: 5 }), 5, true)).toMatchObject({ morteFalhas: 0 })
+    expect(sofrerDano(vida(), 6, true)).toMatchObject({ pv_atual: 0, morteFalhas: 0 })
   })
 
   it('dano 0 ou todo absorvido pelos temporários não marca falha', () => {
@@ -101,7 +109,8 @@ describe('descansos', () => {
     expect(pedidoDadoDeVida(ficha, 10)).toEqual({ classe: 'PALADINO', nomeTeste: 'Dado de vida (d10)', pedido: { quantidade: 1, faces: 10, modificador: -2 } })
     expect(() => pedidoDadoDeVida(ficha, 6)).toThrow('Nenhum d6 de vida disponível')
     expect(() => pedidoDadoDeVida(ficha, 12)).toThrow(RegraDndViolada)
-    expect(curarComDadoDeVida(ficha, -1).pv_atual).toBe(7)
-    expect(curarComDadoDeVida(ficha, 4).pv_atual).toBe(10)
+    const { pedido } = pedidoDadoDeVida(ficha, 10)
+    expect(rolarDadoDeVida(pedido, () => 1).total).toBe(1) // 1 - 2: o bilhete mostra o que foi curado
+    expect(rolarDadoDeVida(pedido, () => 6).total).toBe(4)
   })
 })

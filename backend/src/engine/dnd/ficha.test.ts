@@ -5,7 +5,7 @@ import {
   type ClasseDnd,
 } from './catalogo.js'
 import {
-  bonusProficiencia, calcularEntrada, calcularFichaDnd, calcularPvMaximo, conferirDano, espacosDeMagia, naturalDoAtaque, pedidoDeTesteDnd,
+  bonusProficiencia, calcularEntrada, calcularFichaDnd, calcularPvMaximo, conferirDano, espacosDeMagia, marcaDoAtaque, pedidoDeTesteDnd,
   rolarDano, type EntradaParaCalculo, type FichaParaCalculo,
 } from './ficha.js'
 import { RegraDndViolada } from './vida.js'
@@ -274,10 +274,24 @@ describe('arma e magia com dano', () => {
       .toEqual({ quantidade: 1, faces: 20, modificador: 5, modo: 'maior', nomeTeste: 'Ataque com Machado', sigla: 'ATQ', atributo: 'FOR' })
   })
 
-  it('conferirDano barra expressão inválida e crítico acima de 50 dados', () => {
-    expect(() => conferirDano(ficha(), arma({ dano: '25d6' }))).not.toThrow()
-    expect(() => conferirDano(ficha(), arma({ dano: '26d6' }))).toThrow(PedidoRolagemInvalido)
+  it('conferirDano barra expressão inválida e mais de 50 dados; o crítico pode ter o dobro (40d6 do SRD)', () => {
+    const chuva = arma({ tipo: 'MAGIA', tipoArma: null, dano: '20d6+20d6' })
+    expect(() => conferirDano(ficha(), chuva)).not.toThrow()
+    expect(rolarDano(calcularEntrada(ficha(), chuva)!.danoCritico, () => 1).total).toBe(80)
+    expect(() => conferirDano(ficha(), arma({ dano: '50d6' }))).not.toThrow()
+    expect(() => conferirDano(ficha(), arma({ dano: '51d6' }))).toThrow('Use no máximo 50 dados')
+    expect(() => conferirDano(ficha(), arma({ dano: '30d6', danoExtra: '21d6' }))).toThrow(PedidoRolagemInvalido)
     expect(() => conferirDano(ficha(), arma({ danoExtra: 'fogo' }))).toThrow(PedidoRolagemInvalido)
+  })
+
+  it('dano fixo (ataque desarmado, zarabatana): soma o atributo e o crítico não dobra', () => {
+    const desarmado = calcularEntrada(ficha(), arma({ dano: '1' }))!
+    expect(desarmado).toEqual({ ataque: 5, atributo: 'for', dano: '4', danoCritico: '4' })
+    expect(rolarDano(desarmado.dano)).toMatchObject({ total: 4, expressao: '4', detalhe: '4', dados: [] })
+    const fraco = arma({ dano: '1', tipoArma: 'DISTANCIA' })
+    expect(() => conferirDano(ficha({ des: 8 }), fraco)).not.toThrow()
+    expect(rolarDano(calcularEntrada(ficha({ des: 8 }), fraco)!.dano)).toMatchObject({ total: 0, detalhe: '0' })
+    expect(rolarDano(calcularEntrada(ficha({ des: 6 }), fraco)!.dano).total).toBe(0)
   })
 
   it('dano nunca fica negativo', () => {
@@ -285,11 +299,12 @@ describe('arma e magia com dano', () => {
     expect(rolarDano('1d4+3', () => 2).total).toBe(5)
   })
 
-  it('natural: vale o d20 que ficou, com a margem da arma', () => {
-    expect(naturalDoAtaque({ dados: [20], modo: 'maior' })).toBe('critico')
-    expect(naturalDoAtaque({ dados: [19], modo: 'maior' })).toBeUndefined()
-    expect(naturalDoAtaque({ dados: [18], modo: 'maior' }, 18)).toBe('critico')
-    expect(naturalDoAtaque({ dados: [1, 20], modo: 'maior' })).toBe('critico')
-    expect(naturalDoAtaque({ dados: [1, 20], modo: 'menor' })).toBe('falha')
+  it('marca do ataque: vale o d20 que ficou; na margem abaixo de 20 é só ameaça', () => {
+    expect(marcaDoAtaque({ dados: [20], modo: 'maior' }, 18)).toEqual({ natural: 'critico' })
+    expect(marcaDoAtaque({ dados: [19], modo: 'maior' })).toEqual({})
+    expect(marcaDoAtaque({ dados: [18], modo: 'maior' }, 18)).toEqual({ ameacaCritico: true })
+    expect(marcaDoAtaque({ dados: [17], modo: 'maior' }, 18)).toEqual({})
+    expect(marcaDoAtaque({ dados: [1, 20], modo: 'maior' })).toEqual({ natural: 'critico' })
+    expect(marcaDoAtaque({ dados: [1, 20], modo: 'menor' })).toEqual({ natural: 'falha' })
   })
 })

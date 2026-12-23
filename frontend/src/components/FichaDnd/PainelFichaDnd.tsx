@@ -10,7 +10,7 @@ import { useConfirmar } from '../ui/confirmacaoContext'
 import { Alerta, Carregando, Spinner } from '../ui/Feedback'
 import { Icone } from '../ui/Icone'
 import { classeBotaoIconeArquivo, classeBotaoKraft, classeLinkArquivo, classeTituloArquivo, condensado } from '../ui/estilosArquivo'
-import { descreverClasses } from './comum'
+import { descreverClasses, focarDepois } from './comum'
 import { FormNovoPersonagem } from './formularios'
 import { VisaoFichaDnd } from './VisaoFichaDnd'
 
@@ -42,7 +42,8 @@ export function PainelFichaDnd({ sala, usuario, visao, onVisao }: PropsPainel) {
   if (efetiva === 'nova') {
     return (
       <FormNovoPersonagem salaId={sala.id} onCancelar={() => onVisao('lista')}
-        onCriada={(nova) => { guardar(nova); onVisao({ fichaId: nova.id }) }} />
+        // O formulário é mais alto que a ficha: sem o foco no nome, ela abriria rolada para baixo.
+        onCriada={(nova) => focarDepois(`ficha-${nova.id}-nome`, () => { guardar(nova); onVisao({ fichaId: nova.id }) })} />
     )
   }
   if (!ativa) {
@@ -57,7 +58,7 @@ export function PainelFichaDnd({ sala, usuario, visao, onVisao }: PropsPainel) {
           className={`inline-flex items-center gap-1 text-sm no-underline ${classeLinkArquivo}`}>
           <Icone nome="voltar" className="h-4 w-4" /> Personagens da mesa
         </button>
-        {podeEditar && <ApagarPersonagem key={ativa.id} ficha={ativa} onApagado={() => { tirar(ativa.id); onVisao('lista') }} />}
+        {podeEditar && <ApagarPersonagem key={ativa.id} ficha={ativa} onApagado={() => focarDepois('novo-personagem', () => { tirar(ativa.id); onVisao('lista') })} />}
       </div>
       <VisaoFichaDnd key={ativa.id} ficha={ativa} podeEditar={podeEditar} onAtualizada={guardar} />
     </div>
@@ -78,7 +79,7 @@ function ListaPersonagens({ fichas, nomeDono, onAbrir, onNova }: {
         <h3 className={`text-2xl leading-none ${classeTituloArquivo}`}>
           Personagens <span className="font-arquivo text-base font-normal text-grafite-300">{fichas.length}</span>
         </h3>
-        <button type="button" onClick={onNova} className={`${classeBotaoKraft} px-3!`}>
+        <button type="button" id="novo-personagem" onClick={onNova} className={`${classeBotaoKraft} px-3!`}>
           <Icone nome="mais" className="h-4 w-4" /> Novo personagem
         </button>
       </div>

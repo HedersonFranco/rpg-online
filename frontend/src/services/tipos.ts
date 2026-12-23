@@ -229,7 +229,7 @@ export type Rolagem = {
   secreta?: true
   // Ataque com arma: o d20 que valeu atingiu a margem — se acertar, é crítico.
   ameacaCritico?: true
-  // Quinta edição, só em ataque: 20 natural (ou a margem da arma) e 1 natural.
+  // Quinta edição, só em ataque: 20 natural (acerta sempre) ou 1 natural (erra sempre).
   natural?: 'critico' | 'falha'
   expressao: string
   dados: number[]

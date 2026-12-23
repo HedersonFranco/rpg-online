@@ -14,7 +14,7 @@ export type Rolagem = (ResultadoRolagem | ResultadoExpressao) & {
   secreta?: true
   // Ataque com arma: o d20 que valeu atingiu a margem (se acertar, é crítico — quem compara é a mesa).
   ameacaCritico?: true
-  // Quinta edição, só em ataque: o d20 que valeu atingiu a margem de crítico, ou foi 1 natural.
+  // Quinta edição, só em ataque: 20 natural (acerta sempre) ou 1 natural (erra sempre).
   natural?: 'critico' | 'falha'
   id: string
   autor: { id: string; nome: string }
