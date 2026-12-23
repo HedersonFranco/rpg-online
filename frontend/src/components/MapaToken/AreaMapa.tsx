@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { useRecurso } from '../../hooks/useRecurso'
 import { useAoResincronizar, useEventoSocket, useSalaSocket } from '../../hooks/useSocket'
 import { api, BASE_URL, mensagemDeErro } from '../../services/api'
-import type { EstadoMapa, Ficha, Token } from '../../services/tipos'
+import type { EstadoMapa, Ficha, Sistema, Token } from '../../services/tipos'
 import { Alerta, Carregando } from '../ui/Feedback'
 import { Icone, type NomeIcone } from '../ui/Icone'
 import { AdicionarToken } from './AdicionarToken'
@@ -11,6 +11,7 @@ import { nomeDoToken, tipoDoToken } from './token'
 import { useViewport } from './useViewport'
 import { useConfirmar } from '../ui/confirmacaoContext'
 import { Folha } from '../ui/arquivo'
+import { RosaDosVentos } from '../ui/fantasia'
 import { condensado } from '../ui/estilosArquivo'
 
 type Ferramenta = 'selecionar' | 'mover'
@@ -51,8 +52,9 @@ function BotaoBarra({ icone, rotulo, onClick, ativo = false, desabilitado = fals
 
 // `aoRegistrarCentro`: entrega à mesa um jeito de saber onde pôr um token novo (o ponto livre no centro
 // da vista) — a aba Montarias usa no "Pôr no mapa".
-export function AreaMapa({ salaId, usuarioId, souMestre, aoRegistrarCentro }: {
+export function AreaMapa({ salaId, sistema, usuarioId, souMestre, aoRegistrarCentro }: {
   salaId: string
+  sistema: Sistema
   usuarioId: string
   souMestre: boolean
   aoRegistrarCentro?: (centro: (() => { x: number; y: number }) | null) => void
@@ -304,8 +306,8 @@ export function AreaMapa({ salaId, usuarioId, souMestre, aoRegistrarCentro }: {
       )}
       {estado.tipo === 'ok' && !mapa && (
         <div className="pointer-events-none flex h-full flex-col items-center justify-center px-6 text-center">
-          <Icone nome="mapa" className="h-10 w-10 text-kraft-700" />
-          <p className={`mt-3 text-2xl leading-none font-extrabold text-grafite-100 uppercase ${condensado}`}>Nenhum mapa na mesa</p>
+          {sistema === 'DND_2024' ? <RosaDosVentos className="h-24 w-24 text-kraft-600" /> : <Icone nome="mapa" className="h-10 w-10 text-kraft-700" />}
+          <p className={`mt-3 text-2xl leading-none font-extrabold text-grafite-100 ${sistema === 'DND_2024' ? 'font-titulo' : 'uppercase'} ${condensado}`}>Nenhum mapa na mesa</p>
           <p className="mt-2 text-sm text-grafite-300">
             {souMestre ? 'Envie um mapa na folha "Mapas", na pasta à esquerda, e mostre na mesa.' : 'Quando o mestre mostrar um mapa, ele aparece aqui.'}
           </p>

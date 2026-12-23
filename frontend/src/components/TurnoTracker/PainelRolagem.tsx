@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useSalaSocket } from '../../hooks/useSocket'
 import { mensagemDeErro } from '../../services/api'
+import type { Sistema } from '../../services/tipos'
 import { Alerta } from '../ui/Feedback'
 import { Folha } from '../ui/arquivo'
 import { classeBotaoContorno, classeBotaoTinta, classeCampo, classeRotulo, classeSelect, condensado } from '../ui/estilosArquivo'
@@ -9,7 +10,8 @@ const FACES = [4, 6, 8, 10, 12, 20, 100]
 
 // Quem rola é o servidor; aqui só se monta o pedido. O resultado chega pra sala toda (chat) — o do mestre,
 // só aos mestres; com o aviso ligado, os jogadores veem uma frase sem o resultado.
-export function PainelRolagem({ souMestre, onFechar }: { souMestre: boolean; onFechar: () => void }) {
+export function PainelRolagem({ souMestre, sistema, onFechar }: { souMestre: boolean; sistema: Sistema; onFechar: () => void }) {
+  const quintaEdicao = sistema === 'DND_2024'
   const { emitir, avisarRolagem, setAvisarRolagem } = useSalaSocket()
   const [quantidade, setQuantidade] = useState('1')
   const [faces, setFaces] = useState(20)
@@ -83,8 +85,8 @@ export function PainelRolagem({ souMestre, onFechar }: { souMestre: boolean; onF
                 <label htmlFor="rolagem-modo" className={classeRotulo}>Resultado</label>
                 <select id="rolagem-modo" value={modo} onChange={(e) => setModo(e.target.value as typeof modo)} className={classeSelect(false)}>
                   <option value="soma">Somar os dados</option>
-                  <option value="maior">Maior dado (teste de OP)</option>
-                  <option value="menor">Menor dado (atributo 0)</option>
+                  <option value="maior">Maior dado ({quintaEdicao ? 'vantagem' : 'teste de OP'})</option>
+                  <option value="menor">Menor dado ({quintaEdicao ? 'desvantagem' : 'atributo 0'})</option>
                 </select>
               </div>
             </>

@@ -38,6 +38,13 @@ export function BilheteRolagem({ rolagem, onFechar }: { rolagem: Rolagem; onFech
       Ameaça de crítico
     </span>
   )
+  // Quinta edição: o d20 do ataque que acerta ou erra sempre, qualquer que seja a CA.
+  const natural = rolagem.natural && (
+    <span title={rolagem.natural === 'critico' ? 'O d20 atingiu a margem: acerto crítico, role o dano crítico' : '1 natural: o ataque erra'}
+      className={`shrink-0 rounded-[2px] border border-carimbo-800 px-1 text-xs leading-tight font-bold tracking-[0.12em] text-carimbo-800 uppercase ${condensado}`}>
+      {rolagem.natural === 'critico' ? 'Crítico' : 'Falha crítica'}
+    </span>
+  )
   return (
     <div className="textura-fibra rounded-[2px] bg-papel-100 px-3 py-2 text-tinta-900 shadow-[0_6px_14px_-8px_rgb(0_0_0/0.9)]">
       {teste ? (
@@ -64,10 +71,12 @@ export function BilheteRolagem({ rolagem, onFechar }: { rolagem: Rolagem; onFech
           </p>
         </>
       )}
+      {teste?.vantagem && <p className="mt-0.5 text-xs font-bold">{teste.vantagem === 'vantagem' ? 'Vantagem' : 'Desvantagem'}</p>}
       <p className="mt-1 flex items-baseline justify-between gap-3">
         <span className="min-w-0 font-datilo text-sm break-words text-tinta-700">{rolagem.detalhe}</span>
         <span className="flex shrink-0 items-baseline gap-2">
           {ameaca}
+          {natural}
           {segredo}
           <strong className={`text-3xl leading-none font-extrabold ${condensado}`}>{rolagem.total}</strong>
         </span>
