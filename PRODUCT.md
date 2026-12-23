@@ -22,7 +22,7 @@ Papel (mestre/jogador) é por usuário+sala, não por perfil: a mesma pessoa é 
 
 ## Product Purpose
 
-Mesa de RPG online para Ordem Paranormal: vídeo/áudio, mapa com tokens, ficha de personagem, chat, rolagem de
+Mesa de RPG online para Ordem Paranormal e para a quinta edição (5E 2024): vídeo/áudio, mapa com tokens, ficha de personagem, chat, rolagem de
 dados e controle de turno no mesmo lugar. Produto real, para lançamento — não portfólio nem MVP descartável.
 
 Sucesso: uma sessão inteira acontece sem ninguém precisar sair da aba — nem para o Discord (voz), nem para um
@@ -35,6 +35,8 @@ VTT (mapa), nem para uma ferramenta de ficha.
 - **As duas edições no mesmo lugar.** Cada mesa escolhe, na criação, entre Ordem Paranormal RPG (v1.3) e
   Ordem Paranormal RPG II (Playtest Alpha, Ago/2026). São jogos com mecânicas diferentes; a ficha herda o
   sistema da mesa e não há conversão entre eles.
+- **Quinta edição (22/12/2026).** A mesa também pode ser da quinta edição, com regras do SRD 5.2.1 e um visual próprio,
+  mais quieto, só dentro dessas mesas.
 
 ## Operating Context
 
@@ -54,6 +56,9 @@ VTT (mapa), nem para uma ferramenta de ficha.
   PV/PE/Sanidade máximos e testes de perícia são calculados **só pelo servidor**, pela fórmula do livro —
   a interface nunca calcula, só exibe.
 - **OP2:** sem fórmula publicada no playtest; PV/PD atribuídos direto. Ficha de OP2 ainda não tem interface.
+- **Quinta edição:** personagem com uma ou mais classes (até o nível 20), 6 atributos, 18 perícias, Vida, CA, espaços de
+  magia, armas, descansos e salvaguardas contra a morte, tudo calculado no servidor. Magias, talentos e itens são
+  digitados pelo jogador. Regras em `docs/DND.md`.
 - **Rolagem:** feita no servidor (ninguém escolhe o resultado), não é persistida.
 - **Combate:** estado efêmero em memória; se o servidor reiniciar, a interface avisa
   ("Sessão reiniciada — reinicie o combate").
@@ -61,7 +66,7 @@ VTT (mapa), nem para uma ferramenta de ficha.
   de 300ms mostra carregamento; toda ação destrutiva pede confirmação; todo texto do usuário é sanitizado.
 - **Tema escuro é o padrão.** Tema claro é pós-lançamento.
 - **Fora da v1:** ferramentas de anotação no mapa, mapas com vários pisos, histórico de rolagens, outros
-  sistemas além de Ordem Paranormal.
+  sistemas além de Ordem Paranormal e da quinta edição.
 - **Seções ainda não implementadas:** Biblioteca, Notas e NPCs (na navegação da mesa); sessão ativa no header.
 
 ## Brand Commitments
@@ -94,6 +99,10 @@ VTT (mapa), nem para uma ferramenta de ficha.
     Hexatombe); registrar marca, domínio ou perfil com "Ordem Paranormal" ou nome confundível (vale para o
     nome definitivo do produto); sugerir parceria ou endosso; uso em apostas e jogos de azar.
   - Dados de demonstração (screenshots, exemplos, seeds) seguem as mesmas regras: nada de nomes do cânone.
+- **SRD 5.2.1 (quinta edição), licença CC-BY-4.0:** pode usar e vender, com a atribuição literal em inglês (no rodapé da
+  apresentação; texto em `docs/DND.md`). Não inclui a marca: nada de "D&D", "Dungeons & Dragons", logo, arte ou nome fora do
+  SRD. **Em aberto, perguntar ao licenciante de Ordem Paranormal:** se o selo e o aviso da Licença da Comunidade podem
+  ficar na capa de um produto que também atende outro jogo.
 - **Ferramenta de fã, sem vínculo oficial** com a Jambô ou com os criadores de Ordem Paranormal. Não pode
   usar logo, arte, ilustrações ou qualquer elemento que faça parecer produto oficial. Estrutura de regras e
   nomes de mecânicas (NEX, Sanidade, elementos) podem aparecer; arte protegida, não.
@@ -106,6 +115,7 @@ VTT (mapa), nem para uma ferramenta de ficha.
 
 ## Evidence on Hand
 
+- SRD 5.2.1 em inglês (CC-BY-4.0) — fonte das regras da quinta edição; termos em português são tradução nossa.
 - Livro Ordem Paranormal RPG v1.3 e PDF do Playtest Alpha de OP2 — fontes das regras implementadas.
 - `docs/referencias/` (fora do Git): ficha oficial editável em PDF e print do RPGpédia — referências de
   estrutura e estilo de terceiros, **não** para copiar arte.

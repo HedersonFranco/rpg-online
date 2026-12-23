@@ -2,7 +2,7 @@
 
 Registro do que foi verificado em cada etapa já fechada: os critérios, como foram conferidos e os números medidos. A tabela de status e as etapas ainda em andamento ficam no `CLAUDE.md` da raiz; quando uma etapa fechar, a seção dela vem para cá.
 
-Seções citadas abaixo: "Os dois sistemas" está no `CLAUDE.md` da raiz; "Motor de cálculo", em `backend/CLAUDE.md`; "Layout da tela de mesa", em `frontend/CLAUDE.md`.
+Seções citadas abaixo: "Os sistemas" está no `CLAUDE.md` da raiz; "Motor de cálculo", em `backend/CLAUDE.md`; "Layout da tela de mesa", em `frontend/CLAUDE.md`.
 
 ## Etapa 1 — Setup
 - [x] `docker compose up -d` sobe o Postgres; `docker ps` mostra `rpg-postgres` rodando
@@ -14,7 +14,7 @@ Seções citadas abaixo: "Os dois sistemas" está no `CLAUDE.md` da raiz; "Motor
 - [x] Confirmar visualmente que uma classe Tailwind renderiza no navegador — verificado na Etapa 8 (screenshots do navegador real com o tema aplicado)
 
 ## Etapa 2 — Modelagem no Prisma
-- [x] `schema.prisma` declara as entidades de OP1 (16 na época; hoje 18 com `FichaOP2`/`ClasseFormula` — ver "Os dois sistemas")
+- [x] `schema.prisma` declara as entidades de OP1 (16 na época; hoje 18 com `FichaOP2`/`ClasseFormula` — ver "Os sistemas")
 - [x] `npx prisma migrate dev --name init` cria a migration; `prisma/migrations/` passa a existir
 - [x] `npx prisma migrate status` reporta aplicada e **nenhuma pendente** (reconfirmado após a migration de 22/09/2026)
 - [x] `npx prisma studio` lista as tabelas — verificado via `psql \dt`, não pela GUI

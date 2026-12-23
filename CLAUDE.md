@@ -1,13 +1,18 @@
-# RPG Online — Ordem Paranormal
+# RPG Online — Ordem Paranormal e quinta edição
 
 Sistema colaborativo de RPG à distância (webcam/áudio, fichas, mapas, chat).
 Desenvolvedor solo: Hederson. Repositório: `HedersonFranco/rpg-online`.
 
 **Multissistema (decisão de 22/09/2026):** a mesa escolhe, na criação da sala, entre dois sistemas de regras —
 **Ordem Paranormal RPG (v1.3)**, o clássico, e **Ordem Paranormal RPG II** (Playtest Alpha, Ago/2026), a
-reconstrução ainda em teste. São jogos com mecânicas bem diferentes (ver seção "Os dois sistemas" abaixo) —
-isso NÃO é o "D&D no futuro" mencionado nas decisões de design; é o mesmo IP, duas edições, ambas dentro do
-escopo de "Ordem Paranormal".
+reconstrução ainda em teste. São jogos com mecânicas bem diferentes (ver seção "Os sistemas" abaixo).
+
+**Quinta edição (decisão de 22/12/2026, reabre "D&D fora do escopo"):** terceiro sistema, `DND_2024`, com as regras do
+**SRD 5.2.1** (CC-BY-4.0). Contrato completo — regras, banco, API e tela — em `docs/DND.md`; leia antes de mexer. Decisões do
+Hederson: o visual separa os jogos e o de fantasia é mais sutil que o Dossiê; magia, talento e item são digitados pelo
+jogador (sem catálogo); Vida por valor fixo + ajuste; multiclasse desde já. **Na tela o nome é "Quinta edição (5E 2024)":**
+nunca escrever "D&D", "Dungeons & Dragons" nem usar logo, arte ou nome que não esteja no SRD; a atribuição literal, em
+inglês, fica no rodapé da apresentação e não pode sair nem mudar.
 
 **Natureza do projeto:** produto **real, para lançamento** — não portfólio, não MVP descartável.
 **Código fechado (decisão de 28/09/2026):** o repositório é público só como portfólio — todos os direitos
@@ -42,8 +47,8 @@ Notas de cada lado (TS 7 × TS 6, Prisma 7, Express 5, ESLint, Tailwind v4, rote
 - Dono: até 3 salas. Participante: ilimitado.
 - **Só o dono expulsa ou bane (decisão de 29/09/2026).** Expulsar tira a pessoa da mesa na hora (pode voltar com um convite válido); banir também impede a volta por qualquer convite até o dono desbanir (tabela `Banimento`). O dono não pode ser removido. As fichas de quem sai **ficam na mesa** (o mestre segue usando ou apaga); a pessoa perde o acesso a elas. A remoção é em tempo real: as abas abertas dela recebem `sala:removido`, saem da sala de socket e do vídeo, e voltam pra lista de mesas com aviso. Rotas: `DELETE /salas/:id/membros/:membroId` (`?banir=1` para banir), `GET /salas/:id/banidos`, `DELETE /salas/:id/banidos/:usuarioId`. A mesa recebe `sala:membros` a cada entrada, troca de papel ou remoção. UI: aba/folha **Membros** do painel, só do dono (inclui trocar papel mestre/jogador).
 - Papel (mestre/jogador) é por usuário+sala, não fixo no perfil.
-- Cada sala tem um único sistema de regras, **escolhido na criação** entre `ORDEM_PARANORMAL_1` e
-  `ORDEM_PARANORMAL_2` (campo `Sala.sistema`, obrigatório, sem default — o dono decide) — a ficha herda da sala.
+- Cada sala tem um único sistema de regras, **escolhido na criação** entre `ORDEM_PARANORMAL_1`,
+  `ORDEM_PARANORMAL_2` e `DND_2024` (campo `Sala.sistema`, obrigatório, sem default — o dono decide) — a ficha herda da sala.
 - Convite via link com expiração de 7 dias, nunca permanente.
 - **Só o dono vê o convite (decisão de 29/09/2026):** `conviteToken`/`conviteExpiraEm` só saem na API para o dono (`ocultarConvite()` em `engine/convite.ts`, aplicado em `GET /salas`, `GET /salas/:id` e `POST /salas/entrar`); para os demais membros vêm `null`. Antes, qualquer jogador lia o link na aba Rede e convidava sem o dono saber.
 
@@ -78,6 +83,7 @@ Escolhidos medindo: mesa de teste com N itens, API local e build de produção n
 - **Favoritos (decisão de 22/10/2026):** a estrela de cada entrada (`FichaEntrada.favorito`, qualquer tipo; `PATCH .../entradas/:entradaId { favorito }`) põe a entrada na aba **Favoritos**, a primeira das divisórias e na linha inteira, agrupada por tipo. Só entradas (rituais, habilidades, poderes, equipamentos) — perícias e habilidades da classe não, por escolha do Hederson. Marca quem pode editar a ficha; editar e apagar continuam na aba do tipo.
 - **Armas na ficha (decisão de 05/11/2026, reabre "dano e crítico como campos" — munição continua fora):** equipamento pode ser arma (`FichaEntrada.tipoArma`: corpo a corpo, arremesso, disparo, fogo), com `dano` (dados da arma + bônus fixo, sem a Força), `danoExtra` (dados que não multiplicam no crítico), `bonusAtaque`, `margemAmeaca` (2–20, padrão 20) e `multiplicadorCritico` (2–10, padrão 2). São os valores **efetivos**: poderes e modificações que mudam margem, multiplicador ou bônus, o jogador ajusta na arma — o sistema não aplica poder sozinho. O tipo decide a perícia do ataque (corpo a corpo → Luta; arremesso, disparo e fogo → Pontaria) e se a Força soma no dano (corpo a corpo e arremesso — livro p. 54–55). O servidor calcula e manda `arma` em cada entrada (teste de ataque, dano, dano crítico, "19/x3"); o crítico multiplica só os dados do `dano` (1d8+3 ×2 = 2d8+3). Cartão da arma e aba Favoritos: três botões, ATAQUE / DANO / CRÍTICO; o bilhete da rolagem de arma aparece **embaixo dos três botões**, não no pé da ficha (lá ele cobria o Dano logo depois do Ataque), e rola só o painel o necessário para ficar inteiro à vista — perícia e atributo continuam com o bilhete no pé; o bilhete do ataque leva o carimbo "Ameaça de crítico" quando o d20 que valeu fica ≥ margem (o sistema não sabe se acertou — a mesa compara com a Defesa). Alcance e tipo de dano ficam na descrição. Rolagem de ritual, poder e habilidade não entrou.
 - **O backend é o único que calcula valores derivados** (PV/PE/San máximos, bônus de perícias). O frontend nunca calcula — sempre confia no backend.
+- **Ficha da quinta edição (22/12/2026):** módulo e tabelas próprios (`modules/fichaDnd`, `FichaDnd*`), rotas em `/fichas-dnd`; criar e listar seguem em `/salas/:id/fichas`, que escolhe pelo sistema da mesa. Valem as mesmas regras de permissão, limite, foto e exclusão. Vida só muda por `/vida` (dano, cura, temporários), nunca pelo PATCH. O cliente diz só qual rolagem e se há vantagem; o resto sai do banco. No mapa, o token sai com `fichaId`/`ficha` iguais aos de Ordem: o mapa não conhece o sistema.
 
 ### NPCs / Tokens
 - NPCs são blocos de estatística fixos — não passam pelo motor de cálculo.
@@ -175,7 +181,9 @@ rpg-online/
 
 ---
 
-## Os dois sistemas
+## Os sistemas
+
+A quinta edição tem as tabelas de regra em `docs/DND.md`; aqui ficam as diferenças entre as duas edições de Ordem Paranormal.
 
 | | Ordem Paranormal RPG (v1.3) | Ordem Paranormal RPG II (Playtest Alpha, Ago/2026) |
 |---|---|---|
@@ -186,7 +194,7 @@ rpg-online/
 | PV/PE/San | **Fórmula real, calculada** (`ClasseFormula` + atributo) — ver "Motor de cálculo" em `backend/CLAUDE.md` | **Sem fórmula publicada** — PV/PD atribuídos direto na ficha (fichas pré-prontas no playtest) |
 | Tabela no schema | `Ficha`, `FichaPericia`, `FichaEntrada`, `ProgressaoClasse`, `ClasseFormula` | `FichaOP2` (perícias em Json, sem join table — catálogo em `engine/op2/catalogo.ts`) |
 
-`Sala.sistema` decide qual conjunto de tabelas vale pra aquela sala. Não existe conversão entre sistemas — trocar o sistema de uma sala em andamento não está no escopo (não foi pedido e não há regra de conversão de ficha entre os dois jogos).
+`Sala.sistema` decide qual conjunto de tabelas vale pra aquela sala. Na quinta edição, `FichaDnd`, `FichaDndClasse` e `FichaDndEntrada`. Não existe conversão entre sistemas — trocar o sistema de uma sala em andamento não está no escopo (não foi pedido e não há regra de conversão de ficha entre os dois jogos).
 
 ---
 
@@ -204,7 +212,8 @@ rpg-online/
 - Redis / estado distribuído
 - Regras mecânicas de itens além das armas: munição, alcance e tipo de dano como campos (ficam na descrição); aplicar poder sozinho; conferir acerto contra a Defesa; descontar Vida do alvo. *(Dano e crítico de arma entraram em 05/11/2026 — ver "Armas na ficha".)*
 - Motor de cálculo para NPCs
-- D&D ou outros sistemas além de Ordem Paranormal
+- Outros sistemas além de Ordem Paranormal e da quinta edição
+- Na quinta edição: catálogo de magias, talentos e itens; conjuradores de um terço (subclasses do Guerreiro e do Ladino); concentração e condições aplicadas sozinhas; moedas como campo
 - Ferramentas de anotação no mapa (lápis, linha, texto, régua, grade)
 - Mapas multi-piso
 - Tema claro
@@ -237,7 +246,7 @@ Ao fechar uma etapa: `chore: etapa N concluída — critérios verificados`.
 | 2 | Modelagem no Prisma + migration + seeds | ✅ Concluída (18 entidades, multissistema; seed de `ClasseFormula`, 28 `Pericia` e 60 `ProgressaoClasse`) |
 | 3 | Autenticação (JWT, convite com expiração) | ✅ Concluída |
 | 4 | CRUD de Sala e Membros | ✅ Concluída |
-| 5 | Motor de cálculo isolado + testes | ✅ Concluída (só OP1 — OP2 não tem fórmula publicada, ver "Os dois sistemas") |
+| 5 | Motor de cálculo isolado + testes | ✅ Concluída (só OP1 — OP2 não tem fórmula publicada, ver "Os sistemas") |
 | 6 | CRUD de Ficha (sem tempo real) | 🔄 OP1 pronto — falta conferir contra o C.R.I.S. (sem acesso); FichaOP2 sem CRUD ainda |
 | 7 | CRUD de NPC e Pastas | ✅ Concluída |
 | 8 | Frontend consumindo REST | ✅ Concluída (UI de ficha só OP1) |
