@@ -9,11 +9,19 @@ import type { Prisma } from '../../generated/prisma/client.js'
 // O que vai pro token é público pra mesa toda: da ficha, nome e PV (fichas já
 // são visíveis a todos os membros); do NPC, só nome e avatar — as estatísticas
 // do NPC continuam segredo do mestre (biblioteca).
-export const INCLUIR_DADOS_TOKEN = {
-  ficha: { select: { id: true, nome: true, usuario_id: true, avatarUrl: true, pv_atual: true, pv_maximo_cache: true } },
+const DADOS_FICHA = { select: { id: true, nome: true, usuario_id: true, avatarUrl: true, pv_atual: true, pv_maximo_cache: true } } as const
+const INCLUIR_DADOS_TOKEN = {
+  ficha: DADOS_FICHA,
+  fichaDnd: DADOS_FICHA,
   npc: { select: { id: true, nome: true, avatarUrl: true } },
   montaria: { select: { id: true, nome: true, imagemUrl: true } },
 } as const
+
+// O mapa não sabe qual é o sistema: a ficha da quinta edição sai nos mesmos campos da de Ordem Paranormal.
+// Todo token que sai deste módulo passa por aqui.
+function apresentarToken({ fichaDnd, fichaDndId, ...token }: Prisma.TokenGetPayload<{ include: typeof INCLUIR_DADOS_TOKEN }>) {
+  return { ...token, fichaId: token.fichaId ?? fichaDndId, ficha: token.ficha ?? fichaDnd }
+}
 
 const LIMITE_COORDENADA = 100_000
 // Tamanho da montaria em relação ao padrão: de um quarto (skate de longe) a dez vezes (caminhão).
@@ -29,7 +37,7 @@ export function escalaValida(valor: unknown): valor is number {
 }
 
 async function buscarMapaComoMestre(mapaId: string, usuarioId: string) {
-  const mapa = await prisma.mapa.findUnique({ where: { id: mapaId } })
+  const mapa = await prisma.mapa.findUnique({ where: { id: mapaId }, include: { sala: { select: { sistema: true } } } })
   if (!mapa) throw new AppError('Mapa não encontrado', 404)
   await garantirMestre(mapa.salaId, usuarioId)
   return mapa
@@ -39,7 +47,7 @@ async function estadoDoMapa(mapaId: string | null) {
   if (!mapaId) return { mapa: null, tokens: [] }
   const mapa = await prisma.mapa.findUnique({ where: { id: mapaId } })
   const tokens = await prisma.token.findMany({ where: { mapaId }, include: INCLUIR_DADOS_TOKEN, orderBy: { createdAt: 'asc' } })
-  return { mapa, tokens }
+  return { mapa, tokens: tokens.map(apresentarToken) }
 }
 
 const LIMITE_MAPAS = `Esta mesa já tem ${LIMITES.mapasPorMesa} mapas, o máximo. Apague um mapa para enviar outro.`
@@ -65,10 +73,10 @@ export async function criarMapa(usuarioId: string, salaId: string, nomeEnviado: 
 }
 
 // Montaria conta junto com os outros tokens: é a quantidade no mapa que pesa ao arrastar.
-export function criarTokenNoMapa(mapaId: string, dados: Omit<Prisma.TokenUncheckedCreateInput, 'mapaId'>) {
-  return criarNoLimite(mapaId, LIMITES.tokensPorMapa, LIMITE_TOKENS,
+export async function criarTokenNoMapa(mapaId: string, dados: Omit<Prisma.TokenUncheckedCreateInput, 'mapaId'>) {
+  return apresentarToken(await criarNoLimite(mapaId, LIMITES.tokensPorMapa, LIMITE_TOKENS,
     (tx) => tx.token.count({ where: { mapaId } }),
-    (tx) => tx.token.create({ data: { ...dados, mapaId }, include: INCLUIR_DADOS_TOKEN }))
+    (tx) => tx.token.create({ data: { ...dados, mapaId }, include: INCLUIR_DADOS_TOKEN })))
 }
 
 // Lista completa é material de preparo do mestre (pode ter spoiler) — jogador só vê o mapa ativo.
@@ -113,8 +121,10 @@ export async function criarToken(
   if (dados.fichaId && dados.npcId) throw new AppError('Um token é de uma ficha OU de um NPC, nunca dos dois', 400)
   const nome = typeof dados.nome === 'string' && dados.nome.trim() ? nomeObrigatorio(dados.nome, 'Nome do objeto') : null
 
+  const dnd = mapa.sala.sistema === 'DND_2024'
   if (typeof dados.fichaId === 'string') {
-    const ficha = await prisma.ficha.findUnique({ where: { id: dados.fichaId } })
+    const busca = { where: { id: dados.fichaId }, select: { salaId: true } }
+    const ficha = dnd ? await prisma.fichaDnd.findUnique(busca) : await prisma.ficha.findUnique(busca)
     if (!ficha || ficha.salaId !== mapa.salaId) throw new AppError('Ficha não existe nesta sala', 400)
   } else if (typeof dados.npcId === 'string') {
     const npc = await prisma.npc.findUnique({ where: { id: dados.npcId } })
@@ -124,7 +134,7 @@ export async function criarToken(
   }
 
   const token = await criarTokenNoMapa(mapaId, {
-    fichaId: typeof dados.fichaId === 'string' ? dados.fichaId : null,
+    [dnd ? 'fichaDndId' : 'fichaId']: typeof dados.fichaId === 'string' ? dados.fichaId : null,
     npcId: typeof dados.npcId === 'string' ? dados.npcId : null,
     nome,
     x: dados.x,
@@ -148,13 +158,13 @@ export async function deletarToken(usuarioId: string, tokenId: string) {
 export async function podeMoverToken(usuarioId: string, salaId: string, tokenId: string) {
   const token = await prisma.token.findUnique({
     where: { id: tokenId },
-    include: { mapa: { select: { salaId: true } }, ficha: { select: { usuario_id: true } } },
+    include: { mapa: { select: { salaId: true } }, ficha: { select: { usuario_id: true } }, fichaDnd: { select: { usuario_id: true } } },
   })
   if (!token || token.mapa.salaId !== salaId) return false
   const membro = await prisma.membroSala.findUnique({ where: { usuarioId_salaId: { usuarioId, salaId } } })
   if (!membro) return false // quem saiu (ou foi removido) da mesa não move nada, nem o token da própria ficha
   if (membro.papel === 'MESTRE' || token.montariaId) return true
-  return token.ficha?.usuario_id === usuarioId
+  return (token.ficha ?? token.fichaDnd)?.usuario_id === usuarioId
 }
 
 // Só montaria muda de tamanho, e qualquer membro da mesa pode mudar.

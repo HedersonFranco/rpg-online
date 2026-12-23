@@ -20,11 +20,12 @@ export function garantirVaga(quantidade: number, limite: number, mensagem: strin
 }
 
 // Nome de mesa, agente, NPC, pasta, mapa ou objeto no mapa. Sem teto, um nome de 100 KB iria para
-// todos da mesa em cada lista e em cada token. Devolve o nome sem espaço nas pontas.
+// todos da mesa em cada lista e em cada token. O caractere nulo o Postgres recusa (daria 500).
+// Devolve o nome sem espaço nas pontas.
 export const LIMITE_NOME = 100
 export function nomeObrigatorio(valor: unknown, mensagem: string): string {
   const nome = typeof valor === 'string' ? valor.trim() : ''
-  if (!nome || nome.length > LIMITE_NOME) throw new AppError(`${mensagem} (até ${LIMITE_NOME} caracteres)`, 400)
+  if (!nome || nome.length > LIMITE_NOME || nome.includes('\0')) throw new AppError(`${mensagem} (até ${LIMITE_NOME} caracteres)`, 400)
   return nome
 }
 

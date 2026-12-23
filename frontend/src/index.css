@@ -62,6 +62,14 @@
   --color-carimbo-600: #c2352b;
   --color-carimbo-300: #ec8a80;
   --color-carimbo-100: #f6dcd6;
+
+  /* Só do tema de fantasia: esmeralda das joias (e do pano da capa) e fogo das tochas. */
+  --font-titulo: "Faustina", ui-serif, Georgia, serif;
+  --color-joia-300: #9cc7b3;
+  --color-joia-600: #1a5f4d;
+  --color-joia-900: #1e302a;
+  --color-chama-400: #e39a52;
+  --color-chama-600: #964313;
 }
 
 html,
@@ -133,4 +141,86 @@ body {
 .aba-pasta {
   clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 100%, 0 100%);
   padding-right: 1.5rem;
+}
+
+/*
+ * Tema das mesas da quinta edição: mesa de taverna à noite. Só troca os valores das variáveis; os
+ * componentes compartilhados não mudam de classe. Os nomes seguem os do Dossiê: arquivo = madeira e
+ * pedra, kraft = latão gasto, papel = pergaminho, tinta = sépia, carimbo = cera.
+ * Fica fora de @layer para vencer as utilitárias nas poucas regras de forma abaixo.
+ */
+.mundo-fantasia {
+  --font-arquivo: "Alegreya Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-datilo: var(--font-titulo);
+  /* A Alegreya Sans é miúda: meio passo a mais no texto pequeno iguala a leitura à da Archivo. */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+
+  --color-arquivo-950: #110e0c;
+  --color-arquivo-900: #1b1714;
+  --color-arquivo-850: #221d19;
+  --color-arquivo-800: #2b2520;
+  --color-arquivo-700: #3e352d;
+  --color-arquivo-600: #5a4e42;
+
+  --color-grafite-100: #ece4d4;
+  --color-grafite-300: #c2b6a1;
+  --color-grafite-400: #a0937e;
+
+  --color-kraft-300: #dbc99b;
+  --color-kraft-400: #c9b37d;
+  --color-kraft-500: #b8a06b;
+  --color-kraft-600: #998456;
+  --color-kraft-700: #715f3b;
+
+  --color-papel-50: #f4ecda;
+  --color-papel-100: #e9dec5;
+  --color-papel-200: #dacdae;
+  --color-papel-300: #c0af8a;
+
+  --color-tinta-900: #24170d;
+  --color-tinta-700: #432f1d;
+  --color-tinta-600: #57422c;
+
+  --color-carimbo-900: #641320;
+  --color-carimbo-800: #7a1a29;
+  --color-carimbo-600: #a32c3c;
+  --color-carimbo-300: #e79b99;
+  --color-carimbo-100: #f4dcd7;
+
+  color: var(--color-grafite-100);
+  font-family: var(--font-arquivo);
+  /* A fonte vem com algarismos antigos (altos e baixos): em ficha e dado, todos da mesma altura e largura. */
+  font-feature-settings: "lnum", "tnum";
+}
+
+/* Título em caixa mista: a serifa já separa título de rótulo, sem precisar de maiúsculas. */
+.mundo-fantasia :is(h1, h2, h3, h4.text-xl) {
+  font-family: var(--font-titulo);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Abas e régua foram medidas na Archivo condensada; botão mais miúdo e junto devolve a largura. */
+.mundo-fantasia [role="tab"],
+.mundo-fantasia button.uppercase {
+  letter-spacing: 0.04em;
+}
+.mundo-fantasia button.uppercase:not([role="tab"]) {
+  font-size: 0.875rem;
+}
+
+/* O carimbo vira lacre: cera chapada de borda irregular, com o sulco do sinete por dentro. */
+.mundo-fantasia .tinta-carimbo {
+  rotate: 2deg;
+  border: 0;
+  border-radius: 1.1em 0.8em 1.2em 0.9em / 0.9em 1.1em 0.8em 1.2em;
+  padding: 0.35em 0.95em;
+  background-color: var(--color-carimbo-800);
+  color: var(--color-carimbo-100);
+  outline: 1px solid color-mix(in srgb, var(--color-carimbo-300) 55%, transparent);
+  outline-offset: -4px;
+  font-size: 0.875rem;
+  letter-spacing: 0.08em;
+  mask-image: none;
 }

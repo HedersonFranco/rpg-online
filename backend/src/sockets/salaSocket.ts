@@ -9,6 +9,7 @@ import type { PedidoDeTeste } from '../engine/calculoFicha.js'
 import { ameacaDeCritico } from '../engine/arma.js'
 import { PedidoRolagemInvalido, rolar, rolarExpressao, type ResultadoExpressao, type ResultadoRolagem } from '../engine/rolagem.js'
 import { montarIniciativas, montarRolagemDeArma, montarTesteDaFicha } from '../modules/ficha/ficha.service.js'
+import { montarIniciativas as montarIniciativasDnd, rolarDaFicha } from '../modules/fichaDnd/fichaDnd.service.js'
 import { coordenadaValida, escalaValida, podeEscalarToken, podeMoverToken, salvarEscalaToken, salvarPosicaoToken } from '../modules/mapa/mapa.service.js'
 import { combates, estadoDaSala, nomeSalaSocket, ultimasRolagens, type Rolagem } from './estado.js'
 
@@ -35,7 +36,7 @@ export function tratar(fn: (dados: Record<string, unknown>) => Promise<Record<st
   }
 }
 
-type ResultadoRolagemBase = (ResultadoRolagem | ResultadoExpressao) & { ameacaCritico?: true }
+type ResultadoRolagemBase = (ResultadoRolagem | ResultadoExpressao) & Pick<Rolagem, 'ameacaCritico' | 'natural'>
 
 // Rolagem da ficha: o rótulo por extenso ("Investigação · Franco", para o título e o leitor de tela) e o
 // resumo do bilhete compacto. d20 = quantos dados; -1 quando o atributo é 0 (rola dois e fica com o pior).
@@ -67,6 +68,9 @@ export function registrarEventosDaSala(socket: Socket) {
     return salaId
   }
 
+  // O sistema da mesa não muda depois de criada: fica guardado ao entrar.
+  const mesaDnd = () => socket.data.sistema === 'DND_2024'
+
   const emitir = (salaId: string, evento: string, dados: unknown) =>
     socket.nsp.to(nomeSalaSocket(salaId)).emit(evento, dados)
 
@@ -96,6 +100,7 @@ export function registrarEventosDaSala(socket: Socket) {
     if (anterior && anterior !== salaId) await socket.leave(nomeSalaSocket(anterior))
     await socket.join(nomeSalaSocket(salaId))
     socket.data.salaId = salaId
+    socket.data.sistema = sala.sistema
     permissaoToken.clear()
     permissaoEscala.clear()
     socket.data.nome = sala.membros.find((m) => m.usuarioId === usuarioId)?.usuario.nome ?? 'Alguém'
@@ -180,6 +185,10 @@ export function registrarEventosDaSala(socket: Socket) {
   // Teste de perícia ou atributo, montado no servidor a partir da ficha — ou uma arma dela.
   socket.on('rolagem:teste', tratar(async (dados) => {
     const salaId = salaAtual()
+    if (mesaDnd()) {
+      const { resultado, origem } = await rolarDaFicha(salaId, usuarioId, dados)
+      return { rolagem: await publicarRolagem(salaId, () => resultado, { origem, avisar: dados.avisar === true }) }
+    }
     if (dados.tipo === 'ataque' || dados.tipo === 'dano' || dados.tipo === 'critico') return { rolagem: await rolarArma(salaId, dados) }
     const { pedido, fichaNome } = await montarTesteDaFicha(salaId, usuarioId, dados)
     return { rolagem: await publicarRolagem(salaId, () => rolar(pedido), { origem: daFicha(pedido, fichaNome), avisar: dados.avisar === true }) }
@@ -192,7 +201,7 @@ export function registrarEventosDaSala(socket: Socket) {
     const salaId = salaAtual()
     await garantirMestre(salaId, usuarioId)
     const iniciativas: Record<string, number> = {}
-    for (const { fichaId, fichaNome, pedido } of await montarIniciativas(salaId, fichaIds)) {
+    for (const { fichaId, fichaNome, pedido } of await (mesaDnd() ? montarIniciativasDnd : montarIniciativas)(salaId, fichaIds)) {
       iniciativas[fichaId] = (await publicarRolagem(salaId, () => rolar(pedido), { origem: daFicha(pedido, fichaNome), aberta: true })).total
     }
     return { iniciativas }
@@ -213,8 +222,9 @@ export function registrarEventosDaSala(socket: Socket) {
     }
 
     const idsDe = (tipo: string) => lista.filter((p) => p.tipo === tipo).map((p) => p.refId as string)
+    const buscaFichas = { where: { salaId, id: { in: idsDe('FICHA') } }, select: { id: true, nome: true, usuario_id: true } }
     const [fichas, npcs] = await Promise.all([
-      prisma.ficha.findMany({ where: { salaId, id: { in: idsDe('FICHA') } }, select: { id: true, nome: true, usuario_id: true } }),
+      mesaDnd() ? prisma.fichaDnd.findMany(buscaFichas) : prisma.ficha.findMany(buscaFichas),
       prisma.npc.findMany({ where: { salaId, id: { in: idsDe('NPC') } }, select: { id: true, nome: true } }),
     ])
 
