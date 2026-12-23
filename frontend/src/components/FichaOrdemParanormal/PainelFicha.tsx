@@ -5,6 +5,7 @@ import { useAoResincronizar, useEventoSocket } from '../../hooks/useSocket'
 import { api, mensagemDeErro } from '../../services/api'
 import type { Ficha, SalaDetalhe, Usuario } from '../../services/tipos'
 import { useConfirmar } from '../ui/confirmacaoContext'
+import { PainelFichaDnd } from '../FichaDnd/PainelFichaDnd'
 import { Alerta, Carregando, Spinner } from '../ui/Feedback'
 import { Icone } from '../ui/Icone'
 import { classeBotaoIconeArquivo, classeLinkArquivo } from '../ui/estilosArquivo'
@@ -16,7 +17,7 @@ import { VisaoFicha } from './VisaoFicha'
 // `null` = ainda não escolhido: abre direto na ficha do próprio usuário, se ele tiver uma.
 export type VisaoPainelFicha = 'lista' | 'nova' | { fichaId: string } | null
 
-type PropsPainel = {
+export type PropsPainel = {
   sala: SalaDetalhe
   usuario: Usuario
   visao: VisaoPainelFicha
@@ -32,6 +33,7 @@ export function PainelFicha(props: PropsPainel) {
       </p>
     )
   }
+  if (props.sala.sistema === 'DND_2024') return <PainelFichaDnd {...props} />
   return <PainelFichaOP1 {...props} />
 }
 
