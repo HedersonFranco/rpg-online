@@ -31,11 +31,18 @@ export function BilheteRolagem({ rolagem, onFechar }: { rolagem: Rolagem; onFech
       Segredo
     </span>
   )
-  // Também estado: o d20 do ataque atingiu a margem da arma — se acertar, é crítico (a mesa compara com a Defesa).
+  // Também estado: o d20 do ataque atingiu a margem da arma — se acertar, é crítico (a mesa compara com a Defesa ou a CA).
   const ameaca = rolagem.ameacaCritico && (
     <span title="O d20 atingiu a margem de ameaça da arma: se o ataque acertar, é crítico"
       className={`shrink-0 rounded-[2px] border border-carimbo-800 px-1 text-xs leading-tight font-bold tracking-[0.12em] text-carimbo-800 uppercase ${condensado}`}>
       Ameaça de crítico
+    </span>
+  )
+  // Quinta edição: o d20 do ataque que acerta ou erra sempre, qualquer que seja a CA.
+  const natural = rolagem.natural && (
+    <span title={rolagem.natural === 'critico' ? '20 natural: acerto crítico, role o dano crítico' : '1 natural: o ataque erra'}
+      className={`shrink-0 rounded-[2px] border border-carimbo-800 px-1 text-xs leading-tight font-bold tracking-[0.12em] text-carimbo-800 uppercase ${condensado}`}>
+      {rolagem.natural === 'critico' ? 'Crítico' : 'Falha crítica'}
     </span>
   )
   return (
@@ -64,10 +71,12 @@ export function BilheteRolagem({ rolagem, onFechar }: { rolagem: Rolagem; onFech
           </p>
         </>
       )}
+      {teste?.vantagem && <p className="mt-0.5 text-xs font-bold">{teste.vantagem === 'vantagem' ? 'Vantagem' : 'Desvantagem'}</p>}
       <p className="mt-1 flex items-baseline justify-between gap-3">
         <span className="min-w-0 font-datilo text-sm break-words text-tinta-700">{rolagem.detalhe}</span>
         <span className="flex shrink-0 items-baseline gap-2">
           {ameaca}
+          {natural}
           {segredo}
           <strong className={`text-3xl leading-none font-extrabold ${condensado}`}>{rolagem.total}</strong>
         </span>

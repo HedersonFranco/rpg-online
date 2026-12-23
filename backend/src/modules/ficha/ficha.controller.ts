@@ -1,5 +1,7 @@
 import type { NextFunction, Request, Response } from 'express'
 import * as fichaService from './ficha.service.js'
+import * as fichaDndService from '../fichaDnd/fichaDnd.service.js'
+import { buscarSalaOuFalhar } from '../sala/sala.service.js'
 
 export async function antesDoUploadDeAvatar(req: Request<{ id: string }>, _res: Response, next: NextFunction) {
   await fichaService.garantirPodeEditarFicha(req.params.id, req.usuarioId!)
@@ -14,13 +16,21 @@ export async function removerAvatarController(req: Request<{ id: string }>, res:
   res.json(await fichaService.removerAvatar(req.params.id, req.usuarioId!))
 }
 
+// Criar e listar são por mesa: quem decide a ficha é o sistema dela.
+async function servicoDaMesa(salaId: string, usuarioId: string) {
+  const { sistema } = await buscarSalaOuFalhar(salaId, usuarioId)
+  return sistema === 'DND_2024' ? fichaDndService : fichaService
+}
+
 export async function criarController(req: Request<{ id: string }>, res: Response) {
-  const resultado = await fichaService.criarFicha(req.usuarioId!, req.params.id, req.body ?? {})
+  const servico = await servicoDaMesa(req.params.id, req.usuarioId!)
+  const resultado = await servico.criarFicha(req.usuarioId!, req.params.id, req.body ?? {})
   res.status(201).json(resultado)
 }
 
 export async function listarController(req: Request<{ id: string }>, res: Response) {
-  const fichas = await fichaService.listarFichasDaSala(req.params.id, req.usuarioId!)
+  const servico = await servicoDaMesa(req.params.id, req.usuarioId!)
+  const fichas = await servico.listarFichasDaSala(req.params.id, req.usuarioId!)
   res.json(fichas)
 }
 

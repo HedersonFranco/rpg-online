@@ -10,7 +10,7 @@ import { criarNoLimite, nomeObrigatorio, travar } from '../../lib/limites.js'
 const travaMembros = (salaId: string) => `membros:${salaId}`
 
 const LIMITE_SALAS_POR_DONO = 3
-const SISTEMAS_VALIDOS = ['ORDEM_PARANORMAL_1', 'ORDEM_PARANORMAL_2'] as const
+const SISTEMAS_VALIDOS = ['ORDEM_PARANORMAL_1', 'ORDEM_PARANORMAL_2', 'DND_2024'] as const
 
 function mensagemMotivoConvite(motivo: 'convite_inexistente' | 'token_invalido' | 'convite_expirado') {
   switch (motivo) {
@@ -93,15 +93,16 @@ export async function deletarSala(salaId: string, usuarioId: string) {
 
   // Imagens de mapas, montarias e avatares ficam no disco (ou S3), fora do cascade do banco: guarda antes, remove depois.
   const comAvatar = { where: { salaId, avatarUrl: { not: null } }, select: { avatarUrl: true } } as const
-  const [mapas, montarias, fichas, npcs] = await Promise.all([
+  const [mapas, montarias, fichas, fichasDnd, npcs] = await Promise.all([
     prisma.mapa.findMany({ where: { salaId }, select: { imagemUrl: true } }),
     prisma.montaria.findMany({ where: { salaId }, select: { imagemUrl: true } }),
     prisma.ficha.findMany(comAvatar),
+    prisma.fichaDnd.findMany(comAvatar),
     prisma.npc.findMany(comAvatar),
   ])
   await prisma.sala.delete({ where: { id: salaId } })
   await encerrarSala(salaId)
-  const arquivos = [...mapas.map((m) => m.imagemUrl), ...montarias.map((m) => m.imagemUrl), ...[...fichas, ...npcs].map((a) => a.avatarUrl!)]
+  const arquivos = [...mapas.map((m) => m.imagemUrl), ...montarias.map((m) => m.imagemUrl), ...[...fichas, ...fichasDnd, ...npcs].map((a) => a.avatarUrl!)]
   await Promise.all(arquivos.map(removerArquivo))
 }
 

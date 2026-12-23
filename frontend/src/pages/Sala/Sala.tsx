@@ -195,13 +195,15 @@ export default function Sala() {
       </TelaCentral>
     )
   }
-  return (
+  const mesa = (
     <SalaSocketProvider salaId={estado.dados.id}>
       <ConfirmacaoProvider>
         <Mesa sala={estado.dados} />
       </ConfirmacaoProvider>
     </SalaSocketProvider>
   )
+  // O tema envolve também o diálogo de confirmação, que é irmão da mesa. `contents`: não cria caixa no layout.
+  return estado.dados.sistema === 'DND_2024' ? <div className="mundo-fantasia contents">{mesa}</div> : mesa
 }
 
 type Vista = 'mesa' | 'mapas'
@@ -295,7 +297,7 @@ function Mesa({ sala: salaInicial }: { sala: SalaDetalhe }) {
             <div className="flex min-w-0 flex-1 flex-col">
               <main className="flex min-h-0 flex-1 flex-col" aria-label={vistaEfetiva === 'mesa' ? 'Mapa da mesa' : 'Mapas'}>
                 {vistaEfetiva === 'mesa' ? (
-                  <AreaMapa salaId={sala.id} usuarioId={usuario.id} souMestre={souMestre} aoRegistrarCentro={registrarCentro} />
+                  <AreaMapa salaId={sala.id} sistema={sala.sistema} usuarioId={usuario.id} souMestre={souMestre} aoRegistrarCentro={registrarCentro} />
                 ) : (
                   <GerenciarMapas salaId={sala.id} souMestre={souMestre} onMostrado={() => setVista('mesa')} />
                 )}
@@ -319,7 +321,7 @@ function Mesa({ sala: salaInicial }: { sala: SalaDetalhe }) {
                   <Icone nome="recolher" className="h-3.5 w-3.5 rotate-90" />
                 </button>
                 <FaixaVideo sala={sala} usuario={usuario} video={video} alturaFoto={alturaRegua - 24} />
-                <BarraTurno salaId={sala.id} usuarioId={usuario.id} souMestre={souMestre} />
+                <BarraTurno salaId={sala.id} usuarioId={usuario.id} souMestre={souMestre} sistema={sala.sistema} />
               </div>
             </div>
 
