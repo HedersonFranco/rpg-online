@@ -60,7 +60,7 @@ export function PainelChat({ salaId }: { salaId: string }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1" aria-live="polite" aria-label="Mensagens">
+      <div role="log" aria-label="Mensagens" tabIndex={0} className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-kraft-400">
         {estado.tipo === 'carregando' && <Carregando texto="Carregando mensagens..." />}
         {estado.tipo === 'erro' && <Alerta tom="arquivo" mensagem={estado.mensagem} onTentarNovamente={recarregar} />}
         {estado.tipo === 'ok' && itens.length === 0 && (
