@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router'
 import { io } from 'socket.io-client'
-import { BASE_URL, lerToken } from '../services/api'
+import { ApiError, BASE_URL, lerToken } from '../services/api'
 import type { AvisoRolagem, Combate, Rolagem } from '../services/tipos'
 import { useAuth } from './useAuth'
 import { preferenciaBooleana, usePreferencia } from './usePreferencia'
 import { SalaSocketContext, type StatusConexao } from './salaSocketContext'
 
-type Resposta = { ok: boolean; erro?: string } & Record<string, unknown>
+type Resposta = { ok: boolean; erro?: string; status?: number } & Record<string, unknown>
 type EstadoSala = { instancia: string; combate: Combate | null; ultimaRolagem: Rolagem | null }
+
+const NOVA_TENTATIVA_MS = 3000
 
 export function SalaSocketProvider({ salaId, children }: { salaId: string; children: ReactNode }) {
   const { sair } = useAuth()
+  const navigate = useNavigate()
   // Criado desligado; o efeito conecta e desconecta (sobrevive ao duplo efeito do StrictMode).
   const [socket] = useState(() =>
     io(BASE_URL, {
@@ -36,8 +40,8 @@ export function SalaSocketProvider({ salaId, children }: { salaId: string; child
     <T,>(evento: string, dados?: unknown) =>
       new Promise<T>((resolver, rejeitar) => {
         socket.timeout(8000).emit(evento, dados ?? {}, (erro: Error | null, resposta: Resposta) => {
-          if (erro) return rejeitar(new Error('Sem resposta do servidor. Verifique sua conexão.'))
-          if (!resposta.ok) return rejeitar(new Error(resposta.erro ?? 'Erro desconhecido'))
+          if (erro) return rejeitar(new ApiError('Sem resposta do servidor. Verifique sua conexão.', 0))
+          if (!resposta.ok) return rejeitar(new ApiError(resposta.erro ?? 'Erro desconhecido', resposta.status ?? 500))
           resolver(resposta as T)
         })
       }),
@@ -56,8 +60,8 @@ export function SalaSocketProvider({ salaId, children }: { salaId: string; child
     }
     const adicionarAviso = (aviso: AvisoRolagem) => setAvisosRolagem((atuais) => [...atuais.slice(-49), aviso])
 
-    async function aoConectar() {
-      setStatus('conectado')
+    let novaTentativa: ReturnType<typeof setTimeout> | undefined
+    async function entrarNaMesa() {
       try {
         await emitir('sala:entrar', { salaId })
         // Pedido explícito de estado ao (re)conectar — o que perdemos offline volta aqui.
@@ -69,13 +73,22 @@ export function SalaSocketProvider({ salaId, children }: { salaId: string; child
         instanciaRef.current = estado.instancia
         aplicarCombate(estado.combate)
         if (estado.ultimaRolagem) adicionarRolagem(estado.ultimaRolagem)
+        setStatus('conectado')
         setSincronia((s) => s + 1)
-      } catch {
+      } catch (erro) {
+        // Removido, ou mesa apagada, enquanto estava sem rede: o aviso `sala:removido` não chegou aqui.
+        if (erro instanceof ApiError && erro.status === 404) {
+          navigate('/salas', { replace: true, state: { aviso: 'Você não faz mais parte desta mesa, ou ela foi apagada.' } })
+          return
+        }
         setStatus('reconectando')
+        // Com a conexão de pé o socket.io não tenta nada sozinho. Se ela caiu, o próximo 'connect' chama de novo.
+        if (socket.connected) novaTentativa = setTimeout(entrarNaMesa, NOVA_TENTATIVA_MS)
       }
     }
 
     const aoDesconectar = (motivo: string) => {
+      clearTimeout(novaTentativa)
       setStatus('reconectando')
       // O servidor derruba a conexão quando o JWT vence, e aí o socket.io não tenta de novo sozinho.
       // Reconectar faz o aperto de mão recusar o token (nao_autenticado) e a aba ir para o login.
@@ -88,7 +101,7 @@ export function SalaSocketProvider({ salaId, children }: { salaId: string; child
     }
     const aoEstadoTurno = ({ combate: novo }: { combate: Combate | null }) => aplicarCombate(novo)
 
-    socket.on('connect', aoConectar)
+    socket.on('connect', entrarNaMesa)
     socket.on('disconnect', aoDesconectar)
     socket.on('connect_error', aoErroConexao)
     socket.on('turno:estado', aoEstadoTurno)
@@ -97,7 +110,8 @@ export function SalaSocketProvider({ salaId, children }: { salaId: string; child
     socket.connect()
 
     return () => {
-      socket.off('connect', aoConectar)
+      clearTimeout(novaTentativa)
+      socket.off('connect', entrarNaMesa)
       socket.off('disconnect', aoDesconectar)
       socket.off('connect_error', aoErroConexao)
       socket.off('turno:estado', aoEstadoTurno)
@@ -105,7 +119,7 @@ export function SalaSocketProvider({ salaId, children }: { salaId: string; child
       socket.off('rolagem:aviso', adicionarAviso)
       socket.disconnect()
     }
-  }, [socket, salaId, sair, emitir])
+  }, [socket, salaId, sair, emitir, navigate])
 
   const limparAviso = useCallback(() => setAviso(null), [])
 
