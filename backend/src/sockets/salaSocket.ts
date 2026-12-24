@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Socket } from 'socket.io'
 import { prisma } from '../lib/prisma.js'
-import { AppError } from '../errors/AppError.js'
+import { AppError, comoAppError } from '../errors/AppError.js'
 import { buscarSalaOuFalhar, garantirMestre } from '../modules/sala/sala.service.js'
 import { criarMensagem } from '../modules/mensagem/mensagem.service.js'
 import { avancarTurno, criarCombate, podeEncerrarTurno } from '../engine/combate.js'
@@ -16,7 +16,7 @@ import { combates, estadoDaSala, nomeSalaSocket, ultimasRolagens, type Rolagem }
 type Ack = (resposta: Record<string, unknown>) => void
 
 // Todo evento responde por ack: { ok: true, ...dados } ou { ok: false, erro }.
-// AppError vira mensagem pro usuário; qualquer outra coisa é logada e vira "erro interno".
+// Erro do pedido (comoAppError) vira mensagem pro usuário; qualquer outra coisa é logada e vira "erro interno".
 export function tratar(fn: (dados: Record<string, unknown>) => Promise<Record<string, unknown> | void>) {
   return async (dadosOuAck: unknown, talvezAck?: unknown) => {
     // Só função vira ack: chamar outra coisa lançaria dentro do catch, e a rejeição solta derrubaria o processo.
@@ -26,8 +26,9 @@ export function tratar(fn: (dados: Record<string, unknown>) => Promise<Record<st
       const resultado = await fn(dados)
       ack?.({ ok: true, ...(resultado ?? {}) })
     } catch (erro) {
-      if (erro instanceof AppError) {
-        ack?.({ ok: false, erro: erro.message, status: erro.statusCode })
+      const erroDoPedido = comoAppError(erro)
+      if (erroDoPedido) {
+        ack?.({ ok: false, erro: erroDoPedido.message, status: erroDoPedido.statusCode })
       } else {
         console.error(erro)
         ack?.({ ok: false, erro: 'Erro interno do servidor', status: 500 })
@@ -57,7 +58,19 @@ async function idsDosMestres(salaId: string) {
   return new Set(mestres.map((m) => m.usuarioId))
 }
 
-type NovoParticipante ={ tipo?: unknown; refId?: unknown; iniciativa?: unknown }
+type NovoParticipante = { tipo: 'FICHA' | 'NPC'; refId: string; iniciativa: number }
+
+export function validarParticipantes(participantes: unknown): NovoParticipante[] {
+  if (!Array.isArray(participantes) || participantes.length === 0 || participantes.length > 50) {
+    throw new AppError('Informe de 1 a 50 participantes', 400)
+  }
+  for (const p of participantes) {
+    if ((p?.tipo !== 'FICHA' && p?.tipo !== 'NPC') || typeof p.refId !== 'string' || !Number.isInteger(p.iniciativa)) {
+      throw new AppError('Cada participante precisa de tipo (FICHA ou NPC), refId e iniciativa inteira', 400)
+    }
+  }
+  return participantes
+}
 
 export function registrarEventosDaSala(socket: Socket) {
   const usuarioId = socket.data.usuarioId as string
@@ -210,18 +223,9 @@ export function registrarEventosDaSala(socket: Socket) {
   socket.on('turno:iniciar', tratar(async ({ participantes }) => {
     const salaId = salaAtual()
     await garantirMestre(salaId, usuarioId)
+    const lista = validarParticipantes(participantes)
 
-    if (!Array.isArray(participantes) || participantes.length === 0 || participantes.length > 50) {
-      throw new AppError('Informe de 1 a 50 participantes', 400)
-    }
-    const lista = participantes as NovoParticipante[]
-    for (const p of lista) {
-      if ((p.tipo !== 'FICHA' && p.tipo !== 'NPC') || typeof p.refId !== 'string' || !Number.isInteger(p.iniciativa)) {
-        throw new AppError('Cada participante precisa de tipo (FICHA ou NPC), refId e iniciativa inteira', 400)
-      }
-    }
-
-    const idsDe = (tipo: string) => lista.filter((p) => p.tipo === tipo).map((p) => p.refId as string)
+    const idsDe = (tipo: string) => lista.filter((p) => p.tipo === tipo).map((p) => p.refId)
     const buscaFichas = { where: { salaId, id: { in: idsDe('FICHA') } }, select: { id: true, nome: true, usuario_id: true } }
     const [fichas, npcs] = await Promise.all([
       mesaDnd() ? prisma.fichaDnd.findMany(buscaFichas) : prisma.ficha.findMany(buscaFichas),
@@ -231,20 +235,19 @@ export function registrarEventosDaSala(socket: Socket) {
     // O mesmo NPC pode entrar várias vezes (três zumbis): numera pra fila não ficar ambígua.
     const repeticoes = new Map<string, number>()
     const totalPorRef = new Map<string, number>()
-    for (const p of lista) totalPorRef.set(p.refId as string, (totalPorRef.get(p.refId as string) ?? 0) + 1)
+    for (const { refId } of lista) totalPorRef.set(refId, (totalPorRef.get(refId) ?? 0) + 1)
 
-    const novos = lista.map((p) => {
-      const refId = p.refId as string
-      const ficha = p.tipo === 'FICHA' ? fichas.find((f) => f.id === refId) : undefined
-      const origem = ficha ?? (p.tipo === 'NPC' ? npcs.find((n) => n.id === refId) : undefined)
+    const novos = lista.map(({ tipo, refId, iniciativa }) => {
+      const ficha = tipo === 'FICHA' ? fichas.find((f) => f.id === refId) : undefined
+      const origem = ficha ?? (tipo === 'NPC' ? npcs.find((n) => n.id === refId) : undefined)
       if (!origem) throw new AppError('Participante não encontrado nesta sala', 400)
       const n = (repeticoes.get(refId) ?? 0) + 1
       repeticoes.set(refId, n)
       const nome = (totalPorRef.get(refId) ?? 1) > 1 ? `${origem.nome} ${n}` : origem.nome
       return {
         nome,
-        iniciativa: p.iniciativa as number,
-        tipo: p.tipo as 'FICHA' | 'NPC',
+        iniciativa,
+        tipo,
         refId,
         usuarioId: ficha?.usuario_id ?? null,
       }
