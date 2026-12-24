@@ -38,6 +38,16 @@ A função deve rodar **sem conexão com o banco** nos testes — as tabelas ent
 
 ---
 
+## Quinta edição (`backend/src/engine/dnd/` + `modules/fichaDnd`)
+
+Contrato e regras em `docs/DND.md`. O que não se vê de fora:
+- Ficha e entradas em tabelas próprias (`FichaDnd`, `FichaDndClasse`, `FichaDndEntrada`). `classes` sempre lida por `ordem`: a primeira é a inicial e decide vida e salvaguardas.
+- Quem despacha é o sistema da mesa: `servicoDaMesa()` em `ficha.controller.ts` (criar e listar), `mesaDnd()` em `salaSocket.ts` (rolagens e combate; guardado em `socket.data.sistema` ao entrar) e `criarToken()` no mapa.
+- Toda escrita de ficha passa por `alterar()` em `fichaDnd.service.ts` (permissão + trava + releitura + aviso à mesa).
+- `Rolagem.natural` só existe aqui; `ameacaCritico` segue só de OP1.
+
+---
+
 ## Banco de dados — decisões de design
 
 - **Limite por mesa = `criarNoLimite()` (`lib/limites.ts`, 05/11/2026):** conta e cria na mesma transação, com `pg_advisory_xact_lock(hashtext(chave))`. Contar fora da transação fura com pedidos simultâneos (o "3 mesas por dono" furava). A coluna contada precisa de `@@index` — o Postgres não indexa chave estrangeira sozinho.
@@ -46,8 +56,8 @@ A função deve rodar **sem conexão com o banco** nos testes — as tabelas ent
 - `Ficha` (OP1) usa colunas tipadas (não JSON livre) — permite queries como "fichas com NEX >= 30".
 - **OP2 usa tabela separada (`FichaOP2`)** em vez de esticar `Ficha` com campos nulos — mesmo padrão já previsto aqui pra um eventual D&D no futuro (`FichaDnd` ou campo `extra Json`), só que aplicado agora pro próprio Ordem Paranormal (v1.3 x RPG II).
 - `ProgressaoClasse` guarda só **habilidades por tier de NEX** (uma linha por classe+NEX). PV/PE/San **não** ficam lá — são fórmula em `ClasseFormula` (uma linha fixa por classe: base + incremento por tier) somada ao atributo do personagem no motor de cálculo. Ver seção "Motor de cálculo".
-- `Pericia` (**28** fixas — Tabela 2.1, p. 41 do livro v1.3: Agilidade 7, Força 2, Intelecto 9, **Presença 9**, Vigor 1; a contagem "26" anterior estava errada) é catálogo populado via **seed** a partir de `engine/pericias.ts`, não criado pelo usuário. O seed deve ser **idempotente** (rodar duas vezes não duplica). **`Ritual`/`FichaRitual` foram removidos em 23/09/2026** (estavam vazios) — ritual virou `FichaEntrada` escrita pelo jogador. `Pericia`/`FichaPericia`/`FichaEntrada` são **só de OP1** — OP2 guarda perícias como Json direto em `FichaOP2` (ver "Os dois sistemas").
-- `Npc` é entidade separada de `Ficha` — monstros não têm progressão por NEX. Tem `pv/pe/san` (OP1) e `pd` (OP2), todos opcionais; o service rejeita campo do sistema errado pra sala. `atributos` é texto livre (bloco de estatística fixo).
+- `Pericia` (**28** fixas — Tabela 2.1, p. 41 do livro v1.3: Agilidade 7, Força 2, Intelecto 9, **Presença 9**, Vigor 1; a contagem "26" anterior estava errada) é catálogo populado via **seed** a partir de `engine/pericias.ts`, não criado pelo usuário. O seed deve ser **idempotente** (rodar duas vezes não duplica). **`Ritual`/`FichaRitual` foram removidos em 23/09/2026** (estavam vazios) — ritual virou `FichaEntrada` escrita pelo jogador. `Pericia`/`FichaPericia`/`FichaEntrada` são **só de OP1** — OP2 guarda perícias como Json direto em `FichaOP2` (ver "Os sistemas").
+- `Npc` é entidade separada de `Ficha` — monstros não têm progressão por NEX. Tem `pv/pe/san` (OP1), `pd` (OP2) e `ca` (quinta edição), todos opcionais; o service rejeita campo do sistema errado pra sala. `atributos` é texto livre (bloco de estatística fixo).
 - `Pasta` é genérica e autorreferenciada; relação com Npc/Mapa/Documento é opcional.
 - `Sessao` é enxuta — base para histórico futuro sem vínculo obrigatório com mensagens.
 - Rolagem de dados **não tem tabela** — é evento em tempo real.
@@ -57,10 +67,10 @@ A função deve rodar **sem conexão com o banco** nos testes — as tabelas ent
 - **Convite não é entidade própria** (não está nas 16) — vive como `conviteToken`/`conviteExpiraEm` direto em `Sala` (um convite ativo por vez, sobrescrito ao gerar outro). Se precisar de histórico de convites no futuro, aí sim vira tabela.
 - **Nomenclatura de campos:** `Ficha` usa os nomes citados literalmente nos CLAUDE.md (`usuario_id`, `pv_atual`/`pv_maximo_cache`, etc. em snake_case); `Token` usa `fichaId`/`npcId` em camelCase (citado assim no checklist da Etapa 2). Os demais campos seguem camelCase padrão do Prisma.
 
-### Entidades (19)
-`Usuario`, `Sala`, `MembroSala`, `Banimento`, `Sessao`, `Ficha`, `FichaOP2`, `ClasseFormula`, `ProgressaoClasse`, `Pericia`, `FichaPericia`, `FichaEntrada`, `Npc`, `Pasta`, `Documento`, `Mapa`, `Token`, `Mensagem`, `Montaria`
+### Entidades (22)
+`Usuario`, `Sala`, `MembroSala`, `Banimento`, `Sessao`, `Ficha`, `FichaOP2`, `ClasseFormula`, `ProgressaoClasse`, `Pericia`, `FichaPericia`, `FichaEntrada`, `Npc`, `Pasta`, `Documento`, `Mapa`, `Token`, `Mensagem`, `Montaria`, `FichaDnd`, `FichaDndClasse`, `FichaDndEntrada`
 
-> Eram 16 na Etapa 2 (só OP1). `FichaOP2` e `ClasseFormula` entraram em 22/09/2026 com o suporte a dois sistemas. Em 23/09/2026 `Ritual` + `FichaRitual` (catálogo) saíram e `FichaEntrada` entrou. Em 29/09/2026 entrou `Banimento` (expulsar/banir). Em 22/10/2026 entrou `Montaria` (e `Token` ganhou `montariaId` e `escala`).
+> Eram 16 na Etapa 2 (só OP1). `FichaOP2` e `ClasseFormula` entraram em 22/09/2026 com o suporte a dois sistemas. Em 23/09/2026 `Ritual` + `FichaRitual` (catálogo) saíram e `FichaEntrada` entrou. Em 29/09/2026 entrou `Banimento` (expulsar/banir). Em 22/10/2026 entrou `Montaria` (e `Token` ganhou `montariaId` e `escala`). Em 22/12/2026 entraram as três da quinta edição (`Token` ganhou `fichaDndId`; `Npc`, `ca`).
 
 ---
 
@@ -79,7 +89,8 @@ backend/
     ├── modules/
     │   ├── usuario/    ← cadastro, login, /auth/me
     │   ├── sala/       ← mesas, membros, convite, expulsar/banir; monta as rotas /salas/:id/*
-    │   ├── ficha/
+    │   ├── ficha/      ← só OP1
+    │   ├── fichaDnd/   ← quinta edição
     │   ├── npc/
     │   ├── pasta/
     │   ├── mapa/       ← mapas e tokens
@@ -93,6 +104,7 @@ backend/
     │   ├── combate.ts            ← ordem de iniciativa, avançar turno, quem pode encerrar
     │   ├── rolagem.ts            ← rolagem no servidor (soma/maior/menor); lerExpressao() valida sem rolar
     │   ├── arma.ts               ← ataque, dano e crítico da arma da ficha (só OP1)
+    │   ├── dnd/                  ← quinta edição: catálogo, contas da ficha, vida e morte
     │   └── op2/
     │       ├── escalaDados.ts    ← step d4-d12
     │       └── catalogo.ts       ← atributos + perícias de OP2

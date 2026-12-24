@@ -126,7 +126,7 @@ async function carregarTabelasDeCalculo(classe: string) {
 }
 
 // Dono da ficha ou mestre da sala podem editar. Estar autenticado não basta.
-async function garantirAutorizacaoEdicao(
+export async function garantirAutorizacaoEdicao(
   ficha: { usuario_id: string; salaId: string },
   usuarioId: string,
 ) {
@@ -257,12 +257,16 @@ export async function montarRolagemDeArma(salaId: string, usuarioId: string, { f
   }
 }
 
-// Iniciativa automática: o teste da perícia Iniciativa de cada ficha pedida (só fichas desta sala).
-export async function montarIniciativas(salaId: string, fichaIds: unknown) {
+export function validarIdsDeFichas(fichaIds: unknown): string[] {
   if (!Array.isArray(fichaIds) || fichaIds.length === 0 || fichaIds.length > 50 || !fichaIds.every((id) => typeof id === 'string')) {
     throw new AppError('Informe de 1 a 50 fichas', 400)
   }
-  const fichas = await prisma.ficha.findMany({ where: { salaId, id: { in: fichaIds as string[] } }, include: INCLUIR_PERICIAS })
+  return fichaIds
+}
+
+// Iniciativa automática: o teste da perícia Iniciativa de cada ficha pedida (só fichas desta sala).
+export async function montarIniciativas(salaId: string, fichaIds: unknown) {
+  const fichas = await prisma.ficha.findMany({ where: { salaId, id: { in: validarIdsDeFichas(fichaIds) } }, include: INCLUIR_PERICIAS })
   return fichas.map((ficha) => ({
     fichaId: ficha.id,
     fichaNome: ficha.nome,

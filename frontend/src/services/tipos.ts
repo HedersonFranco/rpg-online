@@ -1,4 +1,4 @@
-export type Sistema = 'ORDEM_PARANORMAL_1' | 'ORDEM_PARANORMAL_2'
+export type Sistema = 'ORDEM_PARANORMAL_1' | 'ORDEM_PARANORMAL_2' | 'DND_2024'
 export type Papel = 'MESTRE' | 'JOGADOR'
 export type Classe = 'COMBATENTE' | 'ESPECIALISTA' | 'OCULTISTA'
 export type NivelTreino = 'DESTREINADO' | 'TREINADO' | 'VETERANO' | 'EXPERT'
@@ -120,6 +120,97 @@ export type ArmaCalculada = {
   critico: string // "19/x3"
 }
 
+// ── Quinta edição (contrato em docs/DND.md) ─────────────────────────────────
+
+export type AtributoDnd = 'for' | 'des' | 'con' | 'int' | 'sab' | 'car'
+export type ClasseDnd =
+  | 'BARBARO' | 'BARDO' | 'BRUXO' | 'CLERIGO' | 'DRUIDA' | 'FEITICEIRO'
+  | 'GUERREIRO' | 'LADINO' | 'MAGO' | 'MONGE' | 'PALADINO' | 'PATRULHEIRO'
+export type GrauPericia = 'NENHUM' | 'PROFICIENTE' | 'ESPECIALISTA'
+export type TipoArmadura = 'NENHUMA' | 'LEVE' | 'MEDIA' | 'PESADA'
+export type EstadoVidaDnd = 'ATIVO' | 'CAIDO' | 'ESTAVEL' | 'MORTO'
+export type TipoEntradaDnd = 'MAGIA' | 'CARACTERISTICA' | 'TALENTO' | 'ITEM'
+export type TipoArmaDnd = 'CORPO_A_CORPO' | 'DISTANCIA'
+export type Vantagem = 'vantagem' | 'desvantagem'
+// A primeira da lista é a classe inicial.
+export type ClasseDaFicha = { classe: ClasseDnd; nivel: number; subclasse: string }
+export type EspacosDeMagia = { circulo: number; total: number; gastos: number }
+
+export type EntradaDnd = {
+  id: string
+  tipo: TipoEntradaDnd
+  nome: string
+  descricao: string
+  favorito: boolean
+  circulo: number | null
+  escola: string | null
+  classe: ClasseDnd | null
+  preparada: boolean
+  concentracao: boolean
+  ritual: boolean
+  quantidade: number | null
+  sintonizado: boolean
+  tipoArma: TipoArmaDnd | null
+  dano: string | null
+  danoExtra: string | null
+  acuidade: boolean
+  proficiente: boolean
+  bonusMagico: number | null
+  margemCritico: number | null
+  // Calculado no servidor: ataque só em arma; dano em arma e em magia com dano.
+  rolagem: { ataque: number | null; atributo: AtributoDnd | null; dano: string; danoCritico: string } | null
+}
+
+export type FichaDnd = Record<AtributoDnd, number> & {
+  id: string
+  usuario_id: string
+  salaId: string
+  nome: string
+  especie: string
+  antecedente: string
+  pv_atual: number
+  pv_maximo_cache: number
+  pv_ajuste: number
+  pv_temp: number
+  tipoArmadura: TipoArmadura
+  armaduraBase: number
+  escudo: boolean
+  ca_bonus: number
+  iniciativa_bonus: number
+  deslocamento: number
+  inspiracao: boolean
+  exaustao: number
+  morteSucessos: number
+  morteFalhas: number
+  condicoes: string[]
+  salvaguardasExtras: AtributoDnd[]
+  proficiencias: string[]
+  especializacoes: string[]
+  inventario: string | null
+  avatarUrl: string | null
+  createdAt: string
+  classes: ClasseDaFicha[]
+  entradas: EntradaDnd[]
+  // Tudo aqui vem pronto do servidor; a tela só exibe. Os bônus já incluem a exaustão (os modificadores, não).
+  calculado: {
+    nivel: number
+    proficiencia: number
+    modificadores: Record<AtributoDnd, number>
+    salvaguardas: { atributo: AtributoDnd; proficiente: boolean; daClasse: boolean; bonus: number }[]
+    pericias: { chave: string; nome: string; atributo: AtributoDnd; grau: GrauPericia; bonus: number }[]
+    ca: number
+    iniciativa: number
+    percepcaoPassiva: number
+    deslocamento: number
+    conjuracao: { classe: ClasseDnd; atributo: AtributoDnd; cd: number; ataque: number }[]
+    espacos: EspacosDeMagia[]
+    pacto: EspacosDeMagia | null
+    dadosDeVida: { dado: number; total: number; gastos: number }[]
+    estado: EstadoVidaDnd
+    avisosMulticlasse: string[]
+  }
+}
+
 export type Mensagem = {
   id: string
   conteudo: string
@@ -133,11 +224,13 @@ export type Rolagem = {
   // O que foi rolado, quando vem da ficha: "Fortitude · Helena Duarte".
   rotulo?: string
   // Resumo da rolagem da ficha para o bilhete compacto ("FRT (VIG) · Helena" ⬡2 +5); d20 = -1 quando o atributo é 0.
-  teste?: { sigla: string; atributo: string | null; ficha: string; d20: number; bonus: number }
+  teste?: { sigla: string; atributo: string | null; ficha: string; d20: number; bonus: number; vantagem?: Vantagem }
   // Rolagem do mestre: só os mestres recebem (o servidor não manda para os jogadores).
   secreta?: true
   // Ataque com arma: o d20 que valeu atingiu a margem — se acertar, é crítico.
   ameacaCritico?: true
+  // Quinta edição, só em ataque: 20 natural (acerta sempre) ou 1 natural (erra sempre).
+  natural?: 'critico' | 'falha'
   expressao: string
   dados: number[]
   // Dados de cada grupo + modificador, formatados no servidor: "[3, 5] + [7] + 3".
@@ -168,12 +261,13 @@ export type Combate = {
 
 export type Npc = { id: string; nome: string }
 
-// Bloco de estatística fixo (não passa pelo motor de cálculo). pv/pe/san são de OP1; pv/pd de OP2.
+// Bloco de estatística fixo (não passa pelo motor de cálculo). pv/pe/san são de OP1; pv/pd de OP2; pv/ca da quinta edição.
 export type NpcDetalhe = Npc & {
   pv: number | null
   pe: number | null
   san: number | null
   pd: number | null
+  ca: number | null
   atributos: string | null
   avatarUrl: string | null
 }
@@ -215,6 +309,7 @@ export type ParticipanteVideo = { usuarioId: string; nome: string; peerId: strin
 export const NOME_SISTEMA: Record<Sistema, string> = {
   ORDEM_PARANORMAL_1: 'Ordem Paranormal RPG',
   ORDEM_PARANORMAL_2: 'Ordem Paranormal RPG II (playtest)',
+  DND_2024: 'Quinta edição (5E 2024)',
 }
 
 export const NOME_CLASSE: Record<Classe, string> = {
@@ -257,4 +352,66 @@ export const NOME_TIPO_ARMA: Record<TipoArma, string> = {
   ARREMESSO: 'Arremesso',
   DISPARO: 'Disparo',
   FOGO: 'Fogo',
+}
+
+export const NOME_CLASSE_DND: Record<ClasseDnd, string> = {
+  BARBARO: 'Bárbaro',
+  BARDO: 'Bardo',
+  BRUXO: 'Bruxo',
+  CLERIGO: 'Clérigo',
+  DRUIDA: 'Druida',
+  FEITICEIRO: 'Feiticeiro',
+  GUERREIRO: 'Guerreiro',
+  LADINO: 'Ladino',
+  MAGO: 'Mago',
+  MONGE: 'Monge',
+  PALADINO: 'Paladino',
+  PATRULHEIRO: 'Patrulheiro',
+}
+
+export const NOME_ATRIBUTO_DND: Record<AtributoDnd, string> = {
+  for: 'Força',
+  des: 'Destreza',
+  con: 'Constituição',
+  int: 'Inteligência',
+  sab: 'Sabedoria',
+  car: 'Carisma',
+}
+
+export const NOME_GRAU_PERICIA: Record<GrauPericia, string> = {
+  NENHUM: 'Sem treino',
+  PROFICIENTE: 'Proficiente',
+  ESPECIALISTA: 'Especialista',
+}
+
+export const NOME_ARMADURA: Record<TipoArmadura, string> = { NENHUMA: 'Sem armadura', LEVE: 'Leve', MEDIA: 'Média', PESADA: 'Pesada' }
+
+export const NOME_TIPO_ARMA_DND: Record<TipoArmaDnd, string> = { CORPO_A_CORPO: 'Corpo a corpo', DISTANCIA: 'À distância' }
+
+export const NOME_ESCOLA: Record<string, string> = {
+  ABJURACAO: 'Abjuração',
+  ADIVINHACAO: 'Adivinhação',
+  CONJURACAO: 'Conjuração',
+  ENCANTAMENTO: 'Encantamento',
+  EVOCACAO: 'Evocação',
+  ILUSAO: 'Ilusão',
+  NECROMANCIA: 'Necromancia',
+  TRANSMUTACAO: 'Transmutação',
+}
+
+export const NOME_CONDICAO: Record<string, string> = {
+  AGARRADO: 'Agarrado',
+  AMEDRONTADO: 'Amedrontado',
+  ATORDOADO: 'Atordoado',
+  CAIDO: 'Caído',
+  CEGO: 'Cego',
+  ENFEITICADO: 'Enfeitiçado',
+  ENVENENADO: 'Envenenado',
+  IMPEDIDO: 'Impedido',
+  INCAPACITADO: 'Incapacitado',
+  INCONSCIENTE: 'Inconsciente',
+  INVISIVEL: 'Invisível',
+  PARALISADO: 'Paralisado',
+  PETRIFICADO: 'Petrificado',
+  SURDO: 'Surdo',
 }

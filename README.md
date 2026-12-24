@@ -4,8 +4,8 @@ Mesa de RPG à distância feita para **Ordem Paranormal**: vídeo e áudio, mapa
 personagem, chat, rolagem de dados e controle de turno no mesmo lugar. A ideia é que uma sessão inteira
 aconteça sem ninguém precisar abrir Discord, um VTT e uma ferramenta de ficha ao mesmo tempo.
 
-Cada mesa escolhe, na criação, entre as duas edições do jogo: **Ordem Paranormal RPG (v1.3)** e
-**Ordem Paranormal RPG II (Playtest Alpha)**.
+Cada mesa escolhe, na criação, entre as duas edições do jogo — **Ordem Paranormal RPG (v1.3)** e
+**Ordem Paranormal RPG II (Playtest Alpha)** — e a **quinta edição (5E 2024)**, com as regras do SRD 5.2.1.
 
 > **Código fechado — todos os direitos reservados.** O repositório está público só para leitura e
 > avaliação (portfólio); não é permitido usar, copiar, hospedar ou redistribuir. Ver [Licença](#licença).
@@ -24,6 +24,9 @@ Cada mesa escolhe, na criação, entre as duas edições do jogo: **Ordem Parano
 - **Ficha de Ordem Paranormal (v1.3).** NEX, classe, atributos, 28 perícias com grau de treino, rituais,
   habilidades, poderes, equipamentos e inventário. **PV, PE, Sanidade e testes de perícia são calculados pelo
   servidor** com a fórmula do livro — a interface só exibe.
+- **Ficha da quinta edição (5E 2024).** Classes e multiclasse até o nível 20, Vida, CA, perícias, salvaguardas, espaços
+  de magia, armas com ataque, dano e crítico, vantagem, descansos e salvaguardas contra a morte. Regras e decisões em
+  [`docs/DND.md`](docs/DND.md).
 - **Tempo real.** Mudanças na ficha, chat, rolagens e turnos aparecem para a mesa inteira na hora
   (Socket.IO). A rolagem é feita no servidor: ninguém escolhe o resultado.
 - **Combate.** O mestre informa a iniciativa; a barra de turno mostra quem age e a fila. Só o jogador da vez
@@ -94,7 +97,7 @@ cd backend
 cp .env.example .env        # ajuste DATABASE_URL e JWT_SECRET
 npm install
 npx prisma migrate deploy
-npx prisma db seed          # classes e as 28 perícias (idempotente)
+npx prisma db seed          # classes e as 28 perícias de Ordem Paranormal (idempotente)
 npm run dev
 
 # 3. Frontend — porta 5173 (outro terminal)

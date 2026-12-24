@@ -24,6 +24,7 @@ enum PapelSala {
 enum Sistema {
   ORDEM_PARANORMAL_1
   ORDEM_PARANORMAL_2
+  DND_2024
 }
 
 enum ClasseOrdemParanormal {
@@ -97,6 +98,52 @@ enum DadoOP2 {
   d20
 }
 
+// Quinta edição (SRD 5.2.1) — contrato em docs/DND.md. As chaves são as mesmas de engine/dnd/catalogo.ts.
+enum ClasseDnd {
+  BARBARO
+  BARDO
+  BRUXO
+  CLERIGO
+  DRUIDA
+  FEITICEIRO
+  GUERREIRO
+  LADINO
+  MAGO
+  MONGE
+  PALADINO
+  PATRULHEIRO
+}
+
+enum TipoArmaduraDnd {
+  NENHUMA
+  LEVE
+  MEDIA
+  PESADA
+}
+
+enum TipoEntradaDnd {
+  MAGIA
+  CARACTERISTICA
+  TALENTO
+  ITEM
+}
+
+enum EscolaDnd {
+  ABJURACAO
+  ADIVINHACAO
+  CONJURACAO
+  ENCANTAMENTO
+  EVOCACAO
+  ILUSAO
+  NECROMANCIA
+  TRANSMUTACAO
+}
+
+enum TipoArmaDnd {
+  CORPO_A_CORPO
+  DISTANCIA
+}
+
 model Usuario {
   id         String   @id @default(uuid())
   nome       String
@@ -110,6 +157,7 @@ model Usuario {
   banimentos   Banimento[]
   fichas       Ficha[]
   fichasOP2    FichaOP2[]
+  fichasDnd    FichaDnd[]
   mensagens    Mensagem[]
   montarias    Montaria[]
 }
@@ -134,6 +182,7 @@ model Sala {
   sessoes    Sessao[]
   fichas     Ficha[]
   fichasOP2  FichaOP2[]
+  fichasDnd  FichaDnd[]
   npcs       Npc[]
   pastas     Pasta[]
   documentos Documento[]
@@ -309,7 +358,7 @@ model FichaPericia {
 }
 
 // Bloco de estatística fixo — não passa pelo motor de cálculo. pe/san são
-// de OP1, pd é de OP2; o service rejeita campo do sistema errado pra sala.
+// de OP1, pd é de OP2, ca é da quinta edição; o service rejeita campo do sistema errado pra sala.
 model Npc {
   id        String   @id @default(uuid())
   salaId    String
@@ -319,6 +368,7 @@ model Npc {
   pe        Int?
   san       Int?
   pd        Int?
+  ca        Int?
   atributos String?
   avatarUrl String?
   createdAt DateTime @default(now())
@@ -378,13 +428,13 @@ model Mapa {
   @@index([salaId])
 }
 
-// Regra "Token = Ficha, NPC ou objeto genérico (nunca os dois primeiros ao
-// mesmo tempo)" é reforçada por CHECK constraint adicionada manualmente na
-// migration (fichaId e npcId não podem estar preenchidos simultaneamente).
+// Token tem no máximo um vínculo (ficha, ficha da quinta edição, NPC ou montaria; nenhum = objeto):
+// CHECK `token_um_vinculo`, escrito à mão na migration.
 model Token {
   id         String   @id @default(uuid())
   mapaId     String
   fichaId    String?
+  fichaDndId String?
   npcId      String?
   montariaId String?
   nome       String?
@@ -397,6 +447,7 @@ model Token {
 
   mapa     Mapa      @relation(fields: [mapaId], references: [id], onDelete: Cascade)
   ficha    Ficha?    @relation(fields: [fichaId], references: [id], onDelete: SetNull)
+  fichaDnd FichaDnd? @relation(fields: [fichaDndId], references: [id], onDelete: SetNull)
   npc      Npc?      @relation(fields: [npcId], references: [id], onDelete: SetNull)
   // Montaria apagada da biblioteca leva os tokens dela junto (sem a imagem, não sobra o que mostrar).
   montaria Montaria? @relation(fields: [montariaId], references: [id], onDelete: Cascade)
@@ -465,6 +516,109 @@ model FichaEntrada {
   updatedAt DateTime @updatedAt
 
   ficha Ficha @relation(fields: [fichaId], references: [id], onDelete: Cascade)
+
+  @@index([fichaId, tipo])
+}
+
+// Ficha da quinta edição (docs/DND.md). Tabela própria, como a de OP2: as regras não se misturam.
+model FichaDnd {
+  id          String @id @default(uuid())
+  usuario_id  String
+  salaId      String
+  nome        String
+  especie     String
+  antecedente String
+
+  for Int
+  des Int
+  con Int
+  int Int
+  sab Int
+  car Int
+
+  pv_atual        Int
+  pv_maximo_cache Int
+  pv_ajuste       Int @default(0)
+  pv_temp         Int @default(0)
+
+  tipoArmadura     TipoArmaduraDnd @default(NENHUMA)
+  armaduraBase     Int             @default(10)
+  escudo           Boolean         @default(false)
+  ca_bonus         Int             @default(0)
+  iniciativa_bonus Int             @default(0)
+  deslocamento     Float           @default(9) // metros
+  inspiracao       Boolean         @default(false)
+  exaustao         Int             @default(0)
+  morteSucessos    Int             @default(0)
+  morteFalhas      Int             @default(0)
+
+  condicoes          String[]
+  proficiencias      String[]
+  especializacoes    String[]
+  salvaguardasExtras String[]
+  espacosGastos      Int[]    @default([0, 0, 0, 0, 0, 0, 0, 0, 0]) // posição 0 = 1º círculo
+  pactoGastos        Int      @default(0)
+
+  inventario String?
+  avatarUrl  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  usuario  Usuario           @relation(fields: [usuario_id], references: [id])
+  sala     Sala              @relation(fields: [salaId], references: [id], onDelete: Cascade)
+  classes  FichaDndClasse[]
+  entradas FichaDndEntrada[]
+  tokens   Token[]
+
+  @@index([salaId])
+}
+
+model FichaDndClasse {
+  id              String    @id @default(uuid())
+  fichaId         String
+  classe          ClasseDnd
+  nivel           Int
+  subclasse       String    @default("")
+  ordem           Int // 0 = classe inicial (dá as salvaguardas e o dado cheio de vida)
+  dadosVidaGastos Int       @default(0)
+
+  ficha FichaDnd @relation(fields: [fichaId], references: [id], onDelete: Cascade)
+
+  @@unique([fichaId, classe])
+}
+
+// Magia/característica/talento/item escrito pelo jogador. Coluna de outro tipo fica nula (ou false).
+model FichaDndEntrada {
+  id        String         @id @default(uuid())
+  fichaId   String
+  tipo      TipoEntradaDnd
+  nome      String
+  descricao String         @default("")
+  favorito  Boolean        @default(false)
+
+  circulo      Int? // MAGIA: 0 (truque) a 9
+  escola       EscolaDnd? // MAGIA
+  classe       ClasseDnd? // MAGIA: por qual classe conjura
+  preparada    Boolean    @default(false)
+  concentracao Boolean    @default(false)
+  ritual       Boolean    @default(false)
+
+  quantidade  Int? // ITEM
+  sintonizado Boolean @default(false)
+
+  // ITEM que é arma (null = não é). `dano` serve também à magia.
+  tipoArma      TipoArmaDnd?
+  dano          String? // dados + bônus fixo, sem o atributo: "1d8"
+  danoExtra     String?
+  acuidade      Boolean      @default(false)
+  proficiente   Boolean      @default(false)
+  bonusMagico   Int?
+  margemCritico Int? // 2 a 20
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ficha FichaDnd @relation(fields: [fichaId], references: [id], onDelete: Cascade)
 
   @@index([fichaId, tipo])
 }

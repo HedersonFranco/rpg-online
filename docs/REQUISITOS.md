@@ -2,7 +2,7 @@
 
 Versão 1.0 · 29/09/2026 · Autor: Hederson Franco
 
-Mesa virtual de RPG para **Ordem Paranormal** (edições v1.3 e RPG II playtest): vídeo, mapa com tokens,
+Mesa virtual de RPG para **Ordem Paranormal** (edições v1.3 e RPG II playtest) e para a **quinta edição (5E 2024)**: vídeo, mapa com tokens,
 ficha calculada pelo servidor, chat, rolagem e turnos em tempo real, numa aba só. Produto para lançamento;
 código fechado (todos os direitos reservados). Contexto de produto em [`PRODUCT.md`](../PRODUCT.md), sistema
 visual em [`DESIGN.md`](../DESIGN.md), decisões em [`CLAUDE.md`](../CLAUDE.md) (e nos de `backend/` e `frontend/`), critérios por etapa em
@@ -33,7 +33,7 @@ visual em [`DESIGN.md`](../DESIGN.md), decisões em [`CLAUDE.md`](../CLAUDE.md) 
 
 | ID | Requisito | Prior. | Status | Verificação |
 |---|---|---|---|---|
-| RF10 | Criar mesa escolhendo o sistema (Ordem Paranormal RPG ou RPG II) | E | ✅ | Etapa 4 |
+| RF10 | Criar mesa escolhendo o sistema (Ordem Paranormal RPG, RPG II ou quinta edição) | E | ✅ | Etapa 4; quinta edição em 22/12/2026 |
 | RF11 | Listar as mesas de que participo, com o meu papel | E | ✅ | Etapa 4 |
 | RF12 | Convidar por link; entrar na mesa pelo link | E | ✅ | Etapa 4 |
 | RF13 | Trocar o papel de um membro (mestre/jogador) | I | ✅ | Etapa 4 + tela Membros |
@@ -58,7 +58,21 @@ visual em [`DESIGN.md`](../DESIGN.md), decisões em [`CLAUDE.md`](../CLAUDE.md) 
 | RF28 | Apagar ficha (agente), pelo dono ou pelo mestre, com confirmação; os tokens dela saem dos mapas | D | ✅ | 21/10/2026 (API: 403/401/204/404; navegador com duas abas, tempo real) |
 | RF49 | Armas na ficha: equipamento com tipo (corpo a corpo, arremesso, disparo, fogo), dano, dano extra, bônus de ataque e crítico (margem/multiplicador, ajustáveis por poderes); três botões calculados no servidor — ATAQUE (Luta ou Pontaria da ficha + bônus, com "Ameaça de crítico"), DANO (Força somada em corpo a corpo e arremesso) e CRÍTICO (só os dados multiplicados) — no cartão e nos Favoritos | I | ✅ | 05/11/2026 (motor: 8 testes; API e socket: 29/29; tela: 12/12 com duas contas no Firefox 159, painel em 320px — inclusive Dano e Crítico livres logo depois do Ataque) |
 
-### 1.4 Mesa em jogo
+### 1.4 Ficha da quinta edição (5E 2024)
+
+Regras, banco, API e decisões em [`DND.md`](DND.md). Verificado em 22/12/2026: 57 testes do motor e da validação; tabelas das 12 classes
+comparadas por script com o texto do SRD 5.2.1; API e socket com contas de mestre, jogador e intruso; Edge com duas contas e o servidor real.
+
+| ID | Requisito | Prior. | Status | Verificação |
+|---|---|---|---|---|
+| RF50 | Criar personagem com uma ou mais classes (até o nível 20 somado), espécie, antecedente e 6 atributos; Vida, CA, proficiência, perícias, salvaguardas e espaços de magia calculados no servidor | E | ✅ | Motor; tela |
+| RF51 | Vida por dano, cura e temporários; salvaguardas contra a morte, estados Morrendo/Estável/Morto; dados de vida e descansos curto e longo | E | ✅ | Motor; API; tela |
+| RF52 | Magias, características, talentos e itens digitados pelo jogador; espaços de magia gastos na ficha; armas e magias com ataque, dano e crítico | E | ✅ | Motor; API; tela |
+| RF53 | Vantagem e desvantagem por rolagem; perícia, atributo, salvaguarda, iniciativa e ataque mágico rolados da ficha | E | ✅ | Motor; socket; tela |
+| RF54 | Tema próprio nas mesas da quinta edição e lista de mesas separada por jogo | I | ✅ | Tela; mesas de Ordem comparadas com a versão anterior, sem diferença |
+| RF55 | NPC com CA, tokens, combate e iniciativa rolada também na quinta edição | E | ✅ | API; socket; tela com duas contas |
+
+### 1.5 Mesa em jogo
 
 | ID | Requisito | Prior. | Status | Verificação |
 |---|---|---|---|---|
@@ -150,13 +164,14 @@ com 6 contas numa mesma mesa (1 mestre + 5 jogadores). Navegador: Microsoft Edge
 | RS01 | Stack fixa: React 19 + Vite + TypeScript + Tailwind v4 no frontend; Node + Express 5 + TypeScript 7 + Socket.IO + PeerJS + PostgreSQL 16 + Prisma 7 no backend. |
 | RS02 | A tela de mesa exige no mínimo 1280 px de largura; login, cadastro, lista e apresentação funcionam no celular (375 px). |
 | RS03 | Licença da Comunidade de Ordem Paranormal (v1.0): sem arte, texto, logo ou nomes próprios do cânone; aviso literal e selo obrigatórios; sem material gerado por IA em conteúdo comercial; LGPD (não vender nem compartilhar dados pessoais). |
+| RS06 | SRD 5.2.1 (CC-BY-4.0): atribuição literal em inglês no rodapé da apresentação; sem a marca, logo, arte ou nome fora do SRD. Na tela o jogo se chama "Quinta edição (5E 2024)". |
 | RS04 | Código fechado: repositório público só como portfólio; nenhuma licença de uso. |
 | RS05 | Vídeo P2P em malha: acima de 6 pessoas a banda de cada um não escala. |
 
 ## 5. Fora do escopo da v1
 
 Histórico de rolagens; Redis / estado distribuído; regras mecânicas de itens (dano, crítico, munição);
-motor de cálculo para NPCs; outros sistemas além de Ordem Paranormal; ferramentas de anotação no mapa
+motor de cálculo para NPCs; outros sistemas além de Ordem Paranormal e da quinta edição; na quinta edição, catálogo de magias e itens e conjuradores de um terço; ferramentas de anotação no mapa
 (lápis, linha, texto, régua, grade); mapas com vários pisos; tema claro; refresh token.
 
 ## 6. Pendências para o lançamento
@@ -166,4 +181,5 @@ motor de cálculo para NPCs; outros sistemas além de Ordem Paranormal; ferramen
 3. **Firefox e Safari** (RNF05): no Firefox falta só o vídeo, num computador em que ele reúna candidatos ICE; no Safari, o fluxo principal inteiro, num Mac ou iPhone.
 4. **Conferir uma ficha contra o C.R.I.S.** (Etapa 6), manualmente.
 5. **Ficha de RPG II** (RF27), quando o playtest publicar a criação de personagem.
-6. Produção: restringir o CORS (hoje aceita qualquer origem), publicar política de privacidade (LGPD), senha própria do Postgres (a do `docker-compose.yml` é pública; em dev a porta só escuta em `127.0.0.1`), credencial TURN própria e `trust proxy` conforme o proxy.
+6. **Licenças juntas:** perguntar ao licenciante de Ordem Paranormal se o selo da Licença da Comunidade pode ficar na capa de um produto que também atende a quinta edição.
+7. Produção: restringir o CORS (hoje aceita qualquer origem), publicar política de privacidade (LGPD), senha própria do Postgres (a do `docker-compose.yml` é pública; em dev a porta só escuta em `127.0.0.1`), credencial TURN própria e `trust proxy` conforme o proxy.
