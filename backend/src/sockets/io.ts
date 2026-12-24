@@ -6,9 +6,9 @@ import { registrarEventosDaSala } from './salaSocket.js'
 
 const EVENTOS_POR_SEGUNDO = 60
 
-export function iniciarSocket(httpServer: HttpServer) {
+export function iniciarSocket(httpServer: HttpServer, origin: '*' | string[]) {
   const io = new Server(httpServer, {
-    cors: { origin: '*' },
+    cors: { origin },
     // Queda de rede é detectada em até ~15s (10s + 5s); somado ao backoff de
     // reconexão do cliente (máx. 5s), fica dentro da meta de 30s.
     pingInterval: 10_000,
