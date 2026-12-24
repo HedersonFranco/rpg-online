@@ -200,7 +200,7 @@ export default function Sala() {
     </SalaSocketProvider>
   )
   // O tema envolve também o diálogo de confirmação, que é irmão da mesa. `contents`: não cria caixa no layout.
-  return estado.dados.sistema === 'DND_2024' ? <div className="mundo-fantasia contents">{mesa}</div> : mesa
+  return <div className={`${estado.dados.sistema === 'DND_2024' ? 'mundo-fantasia' : 'mundo-arquivo'} contents`}>{mesa}</div>
 }
 
 type Vista = 'mesa' | 'mapas'

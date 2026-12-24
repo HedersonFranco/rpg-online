@@ -13,6 +13,7 @@ Complementa o `CLAUDE.md` da raiz, que continua valendo aqui (regras de negócio
 **Frontend usa TypeScript 6** (não 7 como o backend) — é o que o template trouxe e o que o `typescript-eslint` do front suporta. `tsconfig` tem `verbatimModuleSyntax` (tipos só via `import type`) e `erasableSyntaxOnly` (sem enum, sem parameter properties).
 **`VITE_API_URL` é obrigatória no `npm run build`** e fica gravada no build. Localmente, copie `.env.example` para `.env.local`.
 **Fontes locais (24/12/2026):** os `@font-face` ficam em `index.css`, com os arquivos dos pacotes `@fontsource`. Não importe o CSS do pacote: ele chama as variáveis de "Archivo Variable" e "Faustina Variable", e o código usa "Archivo" e "Faustina". A Archivo precisa do arquivo `wdth` e de `font-stretch: 62% 125%`, senão os títulos deixam de ser condensados. Peso ou alfabeto novo exige outro `@font-face`.
+**Senha nova é `ui/CampoSenhaNova.tsx`** (cadastro e troca): o checklist barra pelo próprio campo (`setCustomValidity`).
 **`useRecurso` reaplica o que mudou durante a busca (24/12/2026):** a resposta pode ter sido lida do banco antes de um evento do socket e apagaria a novidade. Por isso a função passada a `atualizar` pode rodar duas vezes: ao inserir, confira se o item já está na lista.
 
 ---
@@ -29,7 +30,7 @@ Escolhida via `/impeccable shape` para tirar o frontend do visual genérico (zin
 ## Tema de fantasia — mesas da quinta edição (22/12/2026)
 
 - A classe `.mundo-fantasia` (`index.css`), na raiz da mesa `DND_2024` e nas capas dessas mesas na lista, só troca o **valor** das variáveis de cor e fonte. Componente compartilhado não ganha condição por sistema para cor ou fonte: use as classes de sempre. Detalhe em `DESIGN.md`, "Tema de fantasia".
-- Diálogo ou popover novo fica dentro da árvore da mesa (sem portal para o `body`), senão perde o tema.
+- Diálogo ou popover novo fica dentro da árvore da mesa (sem portal para o `body`), senão perde o tema. O mesmo vale nas outras telas: `ConfirmacaoProvider` fica dentro de `.mundo-arquivo`, senão o diálogo perde a fonte.
 - Peças em `ui/fantasia.tsx`: `Joia` (espaço de magia), `Tocha` (sucesso contra a morte), `Lacre` (falha), `RosaDosVentos` (mapa vazio), `Capa` (lista).
 - **Ficha** em `components/FichaDnd` (`PainelFicha` desvia para ela pelo sistema da mesa). A barra "Próximo d20" vale para uma rolagem e desmarca sozinha; usa `-top-4` para descontar o `p-4` do painel em `Sala.tsx`. `Botao` usa `aria-disabled`, não `disabled`, para não perder o foco.
 
@@ -84,6 +85,7 @@ frontend/
     ├── pages/
     │   ├── Login/          ← + LayoutAuth (compartilhado com Cadastro)
     │   ├── Cadastro/
+    │   ├── Conta/          ← /conta: trocar senha, apagar a conta
     │   ├── ListaSalas/
     │   ├── Sala/           ← mesa + BotaoConvite
     │   └── Convite/        ← /convite/:token (link de convite)
