@@ -1,4 +1,4 @@
-import type { PointerEvent } from 'react'
+import type { FocusEvent, KeyboardEvent, MouseEvent, PointerEvent } from 'react'
 import { BASE_URL } from '../../services/api'
 import type { Token } from '../../services/tipos'
 import { nomeDoToken, tipoDoToken } from './token'
@@ -9,17 +9,23 @@ const BORDA = { Ficha: 'border-papel-50', NPC: 'border-carimbo-300', Montaria: '
 const TAMANHO_TOKEN = 56
 // Montaria com escala 1: o dobro do token comum, para caber o cavaleiro em cima.
 export const TAMANHO_MONTARIA = 2 * TAMANHO_TOKEN
+// Texto para leitor de tela, um só para todos os tokens (fica no AreaMapa).
+export const ID_INSTRUCAO_TOKEN = 'mapa-instrucao-token'
 // Pisos no zoom baixo: o token continua clicável e a letra legível.
 const DIAMETRO_MINIMO = 28
 const FONTE_MINIMA = 12
 
-type ManipuladoresPonteiro = {
+type Manipuladores = {
   onPointerDown: (e: PointerEvent<HTMLElement>) => void
   onPointerMove: (e: PointerEvent<HTMLElement>) => void
   onPointerUp: (e: PointerEvent<HTMLElement>) => void
+  onClick: (e: MouseEvent<HTMLElement>) => void
+  onKeyDown: (e: KeyboardEvent<HTMLElement>) => void
+  onKeyUp: (e: KeyboardEvent<HTMLElement>) => void
+  onBlur: (e: FocusEvent<HTMLElement>) => void
 }
 
-type PropsToken = ManipuladoresPonteiro & {
+type PropsToken = Manipuladores & {
   token: Token
   escala: number
   selecionado: boolean
@@ -35,7 +41,7 @@ type PropsToken = ManipuladoresPonteiro & {
 // Só o círculo é clicável: nome e barra de PV não encolhem com o zoom e, se
 // fossem clicáveis, cobririam tokens vizinhos em zoom baixo.
 export function TokenNoMapa(props: PropsToken) {
-  const { token, escala, selecionado, podeMover, arrastando, onPointerDown, onPointerMove, onPointerUp } = props
+  const { token, escala, selecionado, podeMover, arrastando, onPointerDown, onPointerMove, onPointerUp, onClick, onKeyDown, onKeyUp, onBlur } = props
   if (token.montaria) return <TokenMontaria {...props} imagemUrl={token.montaria.imagemUrl} />
   const nome = nomeDoToken(token)
   const tipo = tipoDoToken(token)
@@ -62,6 +68,11 @@ export function TokenNoMapa(props: PropsToken) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onClick={onClick}
+        onKeyDown={onKeyDown}
+        onKeyUp={onKeyUp}
+        onBlur={onBlur}
+        aria-describedby={podeMover ? ID_INSTRUCAO_TOKEN : undefined}
         className={`pointer-events-auto flex touch-none items-center justify-center overflow-hidden rounded-full border-[3px] bg-arquivo-800 font-extrabold text-grafite-100 shadow-[0_6px_12px_-4px_rgb(0_0_0/0.9)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kraft-300 [font-stretch:72%] ${BORDA[tipo]} ${selecionado ? 'outline-2 outline-offset-2 outline-kraft-300' : ''} ${podeMover ? (arrastando ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-pointer'}`}
         style={{ width: diametro, height: diametro, fontSize: Math.max(FONTE_MINIMA, 20 * escala) }}
       >
@@ -85,7 +96,8 @@ export function TokenNoMapa(props: PropsToken) {
 // Montaria: a imagem inteira (sem recorte em círculo), sempre na camada de baixo (z 0, e o AreaMapa a
 // desenha antes dos outros) — o token de quem monta fica por cima. Sem nome no mapa: ele aparece ao selecionar.
 function TokenMontaria({
-  token, escala, selecionado, arrastando, onPointerDown, onPointerMove, onPointerUp, onAlcaPointerDown, onAlcaPointerMove, onAlcaPointerUp, imagemUrl,
+  token, escala, selecionado, podeMover, arrastando, onPointerDown, onPointerMove, onPointerUp, onClick, onKeyDown, onKeyUp, onBlur,
+  onAlcaPointerDown, onAlcaPointerMove, onAlcaPointerUp, imagemUrl,
 }: PropsToken & { imagemUrl: string }) {
   const lado = Math.max(DIAMETRO_MINIMO, TAMANHO_MONTARIA * token.escala * escala)
   return (
@@ -99,6 +111,11 @@ function TokenMontaria({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onClick={onClick}
+        onKeyDown={onKeyDown}
+        onKeyUp={onKeyUp}
+        onBlur={onBlur}
+        aria-describedby={podeMover ? ID_INSTRUCAO_TOKEN : undefined}
         className={`pointer-events-auto block h-full w-full touch-none rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kraft-300 ${selecionado ? 'outline-2 outline-offset-2 outline-kraft-300' : ''} ${arrastando ? 'cursor-grabbing' : 'cursor-grab'}`}
       >
         <img src={BASE_URL + imagemUrl} alt="" draggable={false} className="h-full w-full object-contain drop-shadow-[0_6px_8px_rgb(0_0_0/0.85)]" />
