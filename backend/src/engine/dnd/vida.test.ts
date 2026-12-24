@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  aplicarMorte, curar, descansoCurto, descansoLongo, estadoDaVida, pedidoDadoDeVida, RegraDndViolada, rolarDadoDeVida, sofrerDano, type VidaDnd,
+  aplicarMorte, curar, descansoCurto, descansoLongo, estabilizar, estadoDaVida, pedidoDadoDeVida, RegraDndViolada, rolarDadoDeVida, sofrerDano, type VidaDnd,
 } from './vida.js'
 
 const vida = (campos: Partial<VidaDnd> = {}): VidaDnd => ({
@@ -51,6 +51,23 @@ describe('cura', () => {
     expect(curar(vida(), 100).pv_atual).toBe(12)
     expect(curar(caido({ morteSucessos: 1, morteFalhas: 2 }), 3)).toEqual({ pv_atual: 3, morteSucessos: 0, morteFalhas: 0 })
     expect(curar(caido({ morteFalhas: 2 }), 0)).toEqual({ pv_atual: 0, morteSucessos: 0, morteFalhas: 2 })
+  })
+})
+
+describe('estabilizar', () => {
+  it('apaga as falhas antigas: 1 de dano depois derruba com 1 falha, não mata', () => {
+    const era = caido({ morteSucessos: 1, morteFalhas: 2 })
+    const estavel = { ...era, ...estabilizar(era) }
+    expect(estadoDaVida(estavel)).toBe('ESTAVEL')
+    const ferido = { ...estavel, ...sofrerDano(estavel, 1) }
+    expect(ferido).toMatchObject({ morteSucessos: 0, morteFalhas: 1 })
+    expect(estadoDaVida(ferido)).toBe('CAIDO')
+  })
+
+  it('só vale para quem está morrendo', () => {
+    for (const v of [vida(), caido({ morteSucessos: 3 }), caido({ morteFalhas: 3 }), caido({ exaustao: 6 })]) {
+      expect(() => estabilizar(v)).toThrow(RegraDndViolada)
+    }
   })
 })
 
