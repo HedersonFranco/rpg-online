@@ -142,4 +142,10 @@ JWT_SECRET="<valor secreto>"
 PORT=3333
 ```
 
+`CORS_ORIGIN`: endereços do site, separados por vírgula, sem barra no fim. Obrigatória com `NODE_ENV=production`; fora dela, ausente = aberto. Vale para `cors()`, Socket.IO e PeerJS (que tem CORS próprio). Não protege WebSocket: lá é o token.
+`TRUST_PROXY`: quantos proxies há na frente (0 por padrão). De menos, todos dividem o limite de `/auth`; de mais, dá para forjar o IP. `true` não é aceito.
+Validação em `lib/ambiente.ts` (funções puras), lida uma vez em `server.ts`. Lista completa no `.env.example`.
+
+**Testes de API** em `backend/testes/`: comece por `apoio.ts`, que explica o uso no topo. Crie usuários com `criarUsuario()`, não pelo cadastro: `/auth` só aceita 10 por minuto por IP.
+
 **Porta 5433, não 5432** — há um Postgres nativo do Windows (fora do Docker, de outra origem) ocupando a 5432 nesta máquina, e ele não pode ser encerrado sem privilégio de admin. `docker-compose.yml` mapeia `5433:5432` para não colidir. Se o Postgres nativo for removido/desligado no futuro, dá pra voltar pra 5432 — não é uma decisão de arquitetura, é workaround de ambiente.

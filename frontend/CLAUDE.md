@@ -11,6 +11,9 @@ Complementa o `CLAUDE.md` da raiz, que continua valendo aqui (regras de negócio
 **Tailwind v4** usa `@tailwindcss/vite` e `@import "tailwindcss"` no CSS, não PostCSS legado.
 **Roteamento do frontend: `react-router`** (adicionado na Etapa 8 — o stack não definia router; URLs reais tipo `/salas/:id` e `/convite/:token` precisam de um). Sem outras libs de UI/estado/requisição: `fetch` num wrapper próprio (`services/api.ts`).
 **Frontend usa TypeScript 6** (não 7 como o backend) — é o que o template trouxe e o que o `typescript-eslint` do front suporta. `tsconfig` tem `verbatimModuleSyntax` (tipos só via `import type`) e `erasableSyntaxOnly` (sem enum, sem parameter properties).
+**`VITE_API_URL` é obrigatória no `npm run build`** e fica gravada no build. Localmente, copie `.env.example` para `.env.local`.
+**Fontes locais (24/12/2026):** os `@font-face` ficam em `index.css`, com os arquivos dos pacotes `@fontsource`. Não importe o CSS do pacote: ele chama as variáveis de "Archivo Variable" e "Faustina Variable", e o código usa "Archivo" e "Faustina". A Archivo precisa do arquivo `wdth` e de `font-stretch: 62% 125%`, senão os títulos deixam de ser condensados. Peso ou alfabeto novo exige outro `@font-face`.
+**`useRecurso` reaplica o que mudou durante a busca (24/12/2026):** a resposta pode ter sido lida do banco antes de um evento do socket e apagaria a novidade. Por isso a função passada a `atualizar` pode rodar duas vezes: ao inserir, confira se o item já está na lista.
 
 ---
 
@@ -66,7 +69,7 @@ Referência visual: `preview.webp` (no Project do Claude). Estrutura-alvo:
 
 ## Mapa e vídeo no cliente (Etapa 10)
 
-- **Zoom/pan:** Pointer Events (mouse, toque e caneta com o mesmo código): 1 ponteiro arrasta, 2 fazem pinça; roda do mouse com zoom no cursor (listener nativo não-passivo).
+- **Zoom/pan:** Pointer Events (mouse, toque e caneta com o mesmo código): 1 ponteiro arrasta, 2 fazem pinça; roda do mouse com zoom no cursor (listener nativo não-passivo). Focar por Tab um token fora da vista faz o navegador rolar a área por dentro; `useViewport` transforma essa rolagem em deslocamento do mapa.
 - **Vídeo (PeerJS, malha P2P, até 6 pessoas):** sinalização no **próprio backend** (`/peerjs`, não o servidor público do PeerJS). Cada par tem **uma** chamada, criada uma vez pelo `peerId` menor, com ou sem câmera. Sem câmera = trilhas vazias (vídeo preto 2×2 + áudio mudo); ligar/desligar câmera só troca a trilha (`replaceTrack`) — sem fechar/refazer conexão (o modelo anterior, que refazia a chamada a cada troca de câmera, tinha corridas: 4–8/10 em estresse; o atual, 30/30). Sucesso = ICE conectado (não o evento `stream`, que chega antes). Queda: quem liga tenta 3× com espera crescente, depois botão; quem atende espera 20s e oferece botão (que pede a religação pelo socket). Se a sinalização precisar ser recriada, a aba volta com **id novo** (o servidor PeerJS segura o id antigo por um tempo — "ID is taken") e os outros reconectam sozinhos.
 - **Câmera é opt-in** ("Entrar com câmera"). Recusa/ausência → aviso e modo texto+mapa. Autoplay com som bloqueado → cai pro mudo com botão "Ativar som" (só em `NotAllowedError`).
 - **Gancho de dev:** `window.__rpgVideo` (`derrubar`, `restaurar`, `diagnostico`) existe só em `import.meta.env.DEV` — some do build de produção.

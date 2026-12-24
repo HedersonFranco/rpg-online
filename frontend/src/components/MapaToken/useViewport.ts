@@ -51,6 +51,21 @@ export function useViewport(container: RefObject<HTMLDivElement | null>) {
     return () => el.removeEventListener('wheel', aoRolar)
   }, [container, zoomEm])
 
+  // Focar por Tab um token fora da vista faz o navegador rolar a área por dentro (overflow-hidden também rola):
+  // a barra sairia do lugar e as contas de posição errariam. Vira deslocamento do mapa.
+  useEffect(() => {
+    const el = container.current
+    if (!el) return
+    const aoRolarPorDentro = () => {
+      const { scrollLeft, scrollTop } = el
+      if (!scrollLeft && !scrollTop) return
+      el.scrollTo(0, 0)
+      setVisao((v) => ({ ...v, x: v.x - scrollLeft, y: v.y - scrollTop }))
+    }
+    el.addEventListener('scroll', aoRolarPorDentro)
+    return () => el.removeEventListener('scroll', aoRolarPorDentro)
+  }, [container])
+
   // A área mudou de tamanho (divisão da mesa, painel recolhido, tela cheia): o mapa acompanha na mesma
   // proporção e com o mesmo ponto no centro. Voltar à divisão anterior volta à vista anterior.
   useEffect(() => {

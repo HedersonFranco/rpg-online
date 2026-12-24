@@ -59,6 +59,8 @@ Nenhuma outra atribuição à Wizards.
 - **Dano:** tira primeiro dos PV temporários; PV nunca passa de 0 a máximo. Dano com 0 PV: uma falha na morte, duas se
   veio de acerto crítico (e deixa de ser estável). Temporários que absorvem todo o dano: nenhuma falha.
   Se o que sobra depois de chegar a 0 (ou o dano recebido já em 0) ≥ PV máximo: morto.
+- **Estabilizar:** só com 0 PV e morrendo; grava 3 sucessos e 0 falhas. O sistema não confere o teste de Medicina, a mesa decide.
+  Dano depois disso recomeça a contagem com 1 falha (2 no crítico).
 - **Descanso curto:** volta os espaços de pacto. Dados de vida gastos um a um: dado + Con, mínimo 1 PV
   (o total do bilhete já traz o mínimo).
 - **Quem descansa:** descanso curto, longo e dado de vida exigem estar vivo e com 1 PV ou mais. Morto por exaustão 6
@@ -141,7 +143,7 @@ dono da ficha ou mestre (senão 403). Toda escrita devolve `{ ficha }` e emite `
 | `PATCH /fichas-dnd/:id` | textos, atributos, `pv_ajuste, tipoArmadura, armaduraBase, escudo, ca_bonus, iniciativa_bonus, deslocamento, inspiracao, exaustao, condicoes, salvaguardasExtras, inventario`. PV **não** entra aqui |
 | `PUT /fichas-dnd/:id/classes` | `{ classes: [{ classe, nivel, subclasse }] }` — a primeira é a inicial; preserva dados de vida gastos |
 | `POST /fichas-dnd/:id/pericias` | `{ pericia, grau: 'NENHUM'\|'PROFICIENTE'\|'ESPECIALISTA' }` |
-| `POST /fichas-dnd/:id/vida` | um só de `{ dano, critico? }`, `{ cura }`, `{ temporarios }` (inteiro ≥ 0); `critico` só conta com 0 PV |
+| `POST /fichas-dnd/:id/vida` | um só de `{ dano, critico? }`, `{ cura }`, `{ temporarios }` (inteiro ≥ 0) ou `{ estabilizar: true }` (fora do estado morrendo → `400`); `critico` só conta com 0 PV |
 | `POST /fichas-dnd/:id/espacos` | `{ circulo: 1..9 \| 'pacto', gastos }` |
 | `POST /fichas-dnd/:id/descanso` | `{ tipo: 'curto'\|'longo' }` |
 | `POST /fichas-dnd/:id/entradas` · `PATCH`/`DELETE .../entradas/:entradaId` | campos do tipo; campo de outro tipo → 400 |
