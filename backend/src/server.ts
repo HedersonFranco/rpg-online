@@ -1,9 +1,11 @@
 import { EventEmitter } from "node:events";
 import { createServer, type Server } from "node:http";
+import { setTimeout as esperar } from "node:timers/promises";
 import express from "express";
 import cors from "cors";
-import dotenv from "dotenv";
 import { ExpressPeerServer } from "peer";
+import { exigirDatabaseUrl, lerCorsOrigin, lerTrustProxy } from "./lib/ambiente.js";
+import { prisma } from "./lib/prisma.js";
 import { usuarioRoutes } from "./modules/usuario/usuario.routes.js";
 import { salaRoutes } from "./modules/sala/sala.routes.js";
 import { fichaRoutes } from "./modules/ficha/ficha.routes.js";
@@ -17,24 +19,36 @@ import { errorHandler } from "./middlewares/errorHandler.js";
 import { iniciarSocket } from "./sockets/io.js";
 import { PASTA_UPLOADS } from "./lib/armazenamento.js";
 
-dotenv.config();
+exigirDatabaseUrl(process.env);
+const origin = lerCorsOrigin(process.env);
 
 const app = express();
 // Não anunciar a tecnologia do servidor em toda resposta.
 app.disable("x-powered-by");
+app.set("trust proxy", lerTrustProxy(process.env));
 const httpServer = createServer(app);
 
-app.use(cors());
+app.use(cors({ origin }));
 app.use(express.json());
 
-app.get("/health", (_req, res) => {
-  res.json({ status: "ok" });
+// Banco que não responde em 3s conta como fora: sem o prazo, quem monitora ficaria esperando junto.
+app.get("/health", async (_req, res) => {
+  const prazo = esperar(3000, null, { ref: false }).then(() => Promise.reject(new Error("banco não respondeu")));
+  try {
+    await Promise.race([prisma.$queryRaw`SELECT 1`, prazo]);
+    res.json({ status: "ok" });
+  } catch {
+    res.status(503).json({ status: "banco fora do ar" });
+  }
 });
 
 // nosniff: o navegador nunca trata um arquivo enviado como outra coisa além do tipo servido.
+// Cache longo: o nome é um UUID e o conteúdo dele nunca muda (trocar a imagem cria outro arquivo).
 app.use(
   "/uploads",
   express.static(PASTA_UPLOADS, {
+    maxAge: "1y",
+    immutable: true,
     setHeaders: (res) => res.setHeader("X-Content-Type-Options", "nosniff"),
   }),
 );
@@ -47,7 +61,7 @@ const upgradesPeerJs = new EventEmitter();
 httpServer.on("upgrade", (req, socket, head) => {
   if (req.url?.startsWith("/peerjs")) upgradesPeerJs.emit("upgrade", req, socket, head);
 });
-const peerServer = ExpressPeerServer(upgradesPeerJs as unknown as Server, { path: "/" });
+const peerServer = ExpressPeerServer(upgradesPeerJs as unknown as Server, { path: "/", corsOptions: { origin } });
 // O PeerJS repassa erros de conexão (ex.: mensagem que não é JSON) como evento "error";
 // sem ouvinte, esse emit lança e derruba o processo inteiro.
 peerServer.on("error", (erro) => console.error("PeerJS:", erro));
@@ -68,7 +82,7 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 3333;
 
-iniciarSocket(httpServer);
+iniciarSocket(httpServer, origin);
 
 httpServer.listen(PORT, () => {
   console.log(`Backend rodando na porta ${PORT}`);
