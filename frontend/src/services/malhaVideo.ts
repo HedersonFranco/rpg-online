@@ -37,7 +37,9 @@ function criarSaidaVazia(): MediaStream {
 // peerId menor (com ou sem câmera). A câmera só troca trilhas nas chamadas
 // existentes. Queda: quem ligou tenta de novo com espera crescente; na 3ª falha
 // para e a tela oferece "Reconectar". Quem atende espera 20s e oferece o mesmo botão.
-const novoPeerId = () => `p-${crypto.randomUUID()}`
+//
+// getRandomValues, e não randomUUID: este só existe em HTTPS ou localhost, e a falta dele derrubava a mesa aberta pelo IP da rede.
+const novoPeerId = () => `p-${Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')}`
 
 export class MalhaVideo {
   // Muda se a sinalização precisar ser recriada: o servidor PeerJS segura o id
