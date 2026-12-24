@@ -12,7 +12,8 @@ async function subir(env: Record<string, string> = {}) {
 }
 afterAll(() => Promise.all(servidores.map((s) => s.parar())))
 
-describe.concurrent('configuração de produção', () => {
+// Prazo maior: são oito servidores subindo juntos, e numa máquina ocupada só isso já passa dos 5 s padrão.
+describe.concurrent('configuração de produção', { timeout: 30_000 }, () => {
   it.each([
     ['produção sem CORS_ORIGIN', { NODE_ENV: 'production' }, 'CORS_ORIGIN ausente'],
     ['TRUST_PROXY=true', { TRUST_PROXY: 'true' }, 'TRUST_PROXY inválido'],
