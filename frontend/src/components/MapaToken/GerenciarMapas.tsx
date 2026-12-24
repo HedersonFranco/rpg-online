@@ -55,7 +55,7 @@ function GerenciarMapasMestre({ salaId, onMostrado }: { salaId: string; onMostra
       formulario.append('nome', nome.trim())
       formulario.append('imagem', arquivo)
       const novo = await api<Mapa>(`/salas/${salaId}/mapas`, { method: 'POST', body: formulario })
-      mapas.atualizar((lista) => [novo, ...lista])
+      mapas.atualizar((lista) => [novo, ...lista.filter((m) => m.id !== novo.id)])
       setNome('')
       setArquivo(null)
       if (entradaArquivo.current) entradaArquivo.current.value = ''
