@@ -45,24 +45,26 @@ export function BarraTurno({ salaId, usuarioId, souMestre, sistema }: { salaId: 
   }
 
   return (
-    // Sem min-w-0: o turno não encolhe abaixo dos próprios botões; quem cede é a fila (e as fotos).
-    <section aria-label="Turno" className={`flex basis-0 items-center justify-end gap-3 ${combate ? 'grow-2' : 'grow'}`}>
+    // O turno não encolhe abaixo dos botões e do próximo da fila (min-w-28; contain-inline-size: o resto dela
+    // não pede largura). Quem cede são as fotos; sozinho na linha e sem espaço (max-w-full), o nome da vez.
+    <section aria-label="Turno" className={`flex max-w-full basis-0 items-center justify-end gap-3 ${combate ? 'grow-2' : 'grow'}`}>
       {combate && ativo ? (
         <>
-          <div className="flex flex-1 items-center gap-3">
-            <div className="textura-fibra flex min-w-0 shrink-0 items-center gap-3 rounded-[2px] bg-papel-50 px-3 py-1.5 text-tinta-900 shadow-[0_1px_2px_rgb(0_0_0/0.25)]">
-              <p className="min-w-0 max-w-44 whitespace-nowrap" aria-live="polite">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="textura-fibra flex min-w-0 items-center gap-3 rounded-[2px] bg-papel-50 px-3 py-1.5 text-tinta-900 shadow-[0_1px_2px_rgb(0_0_0/0.25)]">
+              <p className="min-w-0 max-w-44 whitespace-nowrap @min-[56.25rem]:@max-[64rem]:max-w-32" aria-live="polite">
                 <span className={`block text-xs font-bold tracking-[0.12em] text-tinta-700 uppercase ${condensado}`}>Rodada {combate.rodada} · vez de</span>
-                <span className={`block truncate text-lg leading-tight font-extrabold ${condensado}`}>{ativo.nome}</span>
+                <span title={ativo.nome} className={`block truncate text-lg leading-tight font-extrabold ${condensado}`}>{ativo.nome}</span>
                 <span className="block font-datilo text-xs text-tinta-700">iniciativa {ativo.iniciativa}</span>
               </p>
               {minhaVez && <Carimbo>Sua vez</Carimbo>}
             </div>
             {proximos.length > 0 && (
-              <ol aria-label="Próximos" className="flex min-w-0 flex-1 gap-1.5 overflow-hidden [mask-image:linear-gradient(to_right,black_85%,transparent)]">
+              <ol aria-label="Próximos" className="flex min-w-28 flex-1 gap-1.5 overflow-hidden contain-inline-size [mask-image:linear-gradient(to_right,black_85%,transparent)]">
                 {proximos.map((p) => (
-                  <li key={p.id} className="shrink-0 rounded-[2px] border border-kraft-700 px-2 py-1 text-xs text-grafite-100">
-                    {p.nome} <span className="font-datilo text-grafite-300">{p.iniciativa}</span>
+                  <li key={p.id} title={`${p.nome}, iniciativa ${p.iniciativa}`}
+                    className="flex max-w-[85%] shrink-0 items-baseline gap-1 rounded-[2px] border border-kraft-700 px-2 py-1 text-xs text-grafite-100">
+                    <span className="truncate">{p.nome}</span> <span className="font-datilo text-grafite-300">{p.iniciativa}</span>
                   </li>
                 ))}
               </ol>
@@ -91,8 +93,8 @@ export function BarraTurno({ salaId, usuarioId, souMestre, sistema }: { salaId: 
       )}
       {erro && <p role="alert" className="max-w-56 text-xs text-carimbo-300">{erro}</p>}
       <div className="relative">
-        <button type="button" onClick={() => setRolagemAberta((a) => !a)} aria-expanded={rolagemAberta} className={classeBotaoArquivo}>
-          <Icone nome="dados" className="h-4 w-4" /> Rolagem
+        <button type="button" onClick={() => setRolagemAberta((a) => !a)} aria-expanded={rolagemAberta} title="Rolagem" className={classeBotaoArquivo}>
+          <Icone nome="dados" className="h-4 w-4" /> <span className={combate ? '@max-[45rem]:sr-only' : ''}>Rolagem</span>
         </button>
         {rolagemAberta && <PainelRolagem souMestre={souMestre} sistema={sistema} onFechar={() => setRolagemAberta(false)} />}
       </div>
