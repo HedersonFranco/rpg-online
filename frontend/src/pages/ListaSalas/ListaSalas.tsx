@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useAuth, useUsuarioLogado } from '../../hooks/useAuth'
 import { useAtrasado } from '../../hooks/useAtrasado'
@@ -9,6 +9,8 @@ import { Alerta, Carregando, Spinner } from '../../components/ui/Feedback'
 import { Icone } from '../../components/ui/Icone'
 import { CarimboPapel, Folha, Pasta, PastaVazia, PlacaGaveta } from '../../components/ui/arquivo'
 import { Capa } from '../../components/ui/fantasia'
+import { ConfirmacaoProvider } from '../../components/ui/ConfirmacaoProvider'
+import { useConfirmar } from '../../components/ui/confirmacaoContext'
 import {
   classeBotaoArquivo,
   classeBotaoContorno,
@@ -67,6 +69,14 @@ function FormCriarMesa({ mesasComoDono }: { mesasComoDono: number | null }) {
           <option value="DND_2024">{NOME_SISTEMA.DND_2024}</option>
         </select>
         <p className="mt-1 text-xs text-tinta-700">Não dá pra trocar depois — as fichas herdam o sistema da mesa.</p>
+        {/* Sempre na página: o leitor de tela só anuncia o que muda numa região que já existia. */}
+        <div role="status">
+          {sistema === 'ORDEM_PARANORMAL_2' && (
+            <p className="mt-2 text-sm font-bold text-tinta-900">
+              Este sistema ainda não tem ficha de personagem. Mapa, vídeo, chat, dados e NPCs funcionam.
+            </p>
+          )}
+        </div>
       </div>
       {mesasComoDono !== null && (
         <p className="text-sm text-tinta-700">
@@ -166,12 +176,22 @@ function PastaDaMesa({ sala, souDono }: { sala: SalaNaLista; souDono: boolean })
   )
 }
 
-function GradeDeMesas({ salas, usuarioId }: { salas: SalaNaLista[]; usuarioId: string }) {
+type PropsMesas = { salas: SalaNaLista[]; usuarioId: string; saindo: string | null; onSair: (sala: SalaNaLista) => void }
+
+// O botão de sair fica embaixo da pasta, fora do link. Em colunas, a linha dele existe em todas: as pastas ficam da mesma altura.
+function GradeDeMesas({ salas, usuarioId, saindo, onSair }: PropsMesas) {
+  const temSair = salas.some((s) => s.donoId !== usuarioId)
   return (
     <ul className="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
       {salas.map((sala) => (
-        <li key={sala.id}>
+        <li key={sala.id} className={temSair ? 'grid sm:grid-rows-[1fr_2.75rem]' : ''}>
           <PastaDaMesa sala={sala} souDono={sala.donoId === usuarioId} />
+          {sala.donoId !== usuarioId && (
+            <button type="button" onClick={() => onSair(sala)} disabled={saindo !== null}
+              aria-label={`Sair desta mesa: ${sala.nome}`} className={`min-h-11 justify-self-start text-sm disabled:opacity-60 ${classeLinkArquivo}`}>
+              {saindo === sala.id ? 'Saindo...' : 'Sair desta mesa'}
+            </button>
+          )}
         </li>
       ))}
     </ul>
@@ -180,41 +200,80 @@ function GradeDeMesas({ salas, usuarioId }: { salas: SalaNaLista[]; usuarioId: s
 
 // Um jogo só: a grade direto, sem título. Com os dois, uma seção para cada (as duas edições de Ordem
 // ficam juntas: a aba da pasta já diz qual é).
-function MesasPorSistema({ salas, usuarioId }: { salas: SalaNaLista[]; usuarioId: string }) {
+function MesasPorSistema({ salas, ...resto }: PropsMesas) {
   const fantasia = salas.filter((s) => s.sistema === 'DND_2024')
   const ordem = salas.filter((s) => s.sistema !== 'DND_2024')
-  if (!fantasia.length || !ordem.length) return <GradeDeMesas salas={salas} usuarioId={usuarioId} />
+  if (!fantasia.length || !ordem.length) return <GradeDeMesas salas={salas} {...resto} />
   const classeTitulo = 'mb-5 border-b border-arquivo-700 pb-2 text-2xl leading-none text-kraft-300'
   return (
     <div className="space-y-12">
       <section aria-labelledby="titulo-ordem">
         <h2 id="titulo-ordem" className={`${classeTitulo} ${classeTituloArquivo}`}>Ordem Paranormal</h2>
-        <GradeDeMesas salas={ordem} usuarioId={usuarioId} />
+        <GradeDeMesas salas={ordem} {...resto} />
       </section>
       <section aria-labelledby="titulo-fantasia" className="mundo-fantasia">
         <h2 id="titulo-fantasia" className={`${classeTitulo} font-bold`}>Quinta edição</h2>
-        <GradeDeMesas salas={fantasia} usuarioId={usuarioId} />
+        <GradeDeMesas salas={fantasia} {...resto} />
       </section>
     </div>
   )
 }
 
+// O diálogo de confirmação fica dentro da raiz da tela: fora dela perderia a fonte do arquivo.
 export default function ListaSalas() {
+  return (
+    <div className="mundo-arquivo">
+      <ConfirmacaoProvider><Mesas /></ConfirmacaoProvider>
+    </div>
+  )
+}
+
+function Mesas() {
   const usuario = useUsuarioLogado()
   const { sair } = useAuth()
-  const { estado, recarregar } = useRecurso<SalaNaLista[]>('/salas')
+  const { estado, recarregar, revalidar, atualizar } = useRecurso<SalaNaLista[]>('/salas')
   // Aviso vindo de outra tela (ex.: removido de uma mesa pelo dono). Some ao dispensar.
   const location = useLocation()
   const [aviso, setAviso] = useState<string | null>((location.state as { aviso?: string } | null)?.aviso ?? null)
   const mesasComoDono = estado.tipo === 'ok' ? estado.dados.filter((s) => s.donoId === usuario.id).length : null
+  const confirmar = useConfirmar()
+  const [saindo, setSaindo] = useState<string | null>(null)
+  const [erroAoSair, setErroAoSair] = useState<string | null>(null)
+  const titulo = useRef<HTMLHeadingElement>(null)
+
+  async function sairDaMesa(sala: SalaNaLista) {
+    const ok = await confirmar({
+      titulo: `Sair de "${sala.nome}"?`,
+      mensagem: 'Suas fichas continuam na mesa, com o mestre. Para voltar, você vai precisar de um convite válido.',
+      confirmar: 'Sair da mesa',
+    })
+    if (!ok) return
+    setErroAoSair(null)
+    setAviso(null)
+    setSaindo(sala.id)
+    try {
+      await api(`/salas/${sala.id}/membros/${sala.membroId}`, { method: 'DELETE' })
+      atualizar((lista) => lista.filter((s) => s.id !== sala.id))
+      setAviso(`Você saiu de "${sala.nome}".`)
+      // O botão clicado some junto com a pasta: sem isto, quem usa teclado voltaria ao começo da página.
+      titulo.current?.focus()
+    } catch (e) {
+      setErroAoSair(mensagemDeErro(e))
+      revalidar() // a mesa pode ter sido apagada, ou a pessoa já ter saído em outra aba
+    } finally {
+      setSaindo(null)
+    }
+  }
 
   return (
-    <div className="mundo-arquivo">
+    <>
       <header className="border-b border-arquivo-700 bg-arquivo-950/60">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
           <PlacaGaveta />
           <div className="flex min-w-0 items-center gap-3">
-            <span className="truncate text-sm text-grafite-300">{usuario.nome}</span>
+            <Link to="/conta" title="Sua conta" className={`truncate text-sm ${classeLinkArquivo}`}>
+              <span className="sr-only">Sua conta: </span>{usuario.nome}
+            </Link>
             <button type="button" onClick={sair} className={classeBotaoArquivo}>
               <Icone nome="sair" className="h-4 w-4" />
               Sair
@@ -232,13 +291,14 @@ export default function ListaSalas() {
         )}
         <section aria-labelledby="titulo-mesas">
           <div className="mb-8 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <h1 id="titulo-mesas" className={`text-5xl leading-none sm:text-6xl ${classeTituloArquivo}`}>Suas mesas</h1>
+            <h1 id="titulo-mesas" ref={titulo} tabIndex={-1} className={`outline-none text-5xl leading-none sm:text-6xl ${classeTituloArquivo}`}>Suas mesas</h1>
             {estado.tipo === 'ok' && estado.dados.length > 0 && (
               <p className="text-sm text-grafite-300">
                 {estado.dados.length === 1 ? '1 mesa no arquivo' : `${estado.dados.length} mesas no arquivo`}
               </p>
             )}
           </div>
+          {erroAoSair && <div className="mb-8"><Alerta tom="arquivo" mensagem={erroAoSair} /></div>}
           {estado.tipo === 'carregando' && <Carregando texto="Carregando suas mesas..." />}
           {estado.tipo === 'erro' && <Alerta tom="arquivo" mensagem={estado.mensagem} onTentarNovamente={recarregar} />}
           {estado.tipo === 'ok' && estado.dados.length === 0 && (
@@ -250,7 +310,7 @@ export default function ListaSalas() {
             </PastaVazia>
           )}
           {estado.tipo === 'ok' && estado.dados.length > 0 && (
-            <MesasPorSistema salas={estado.dados} usuarioId={usuario.id} />
+            <MesasPorSistema salas={estado.dados} usuarioId={usuario.id} saindo={saindo} onSair={sairDaMesa} />
           )}
         </section>
 
@@ -272,6 +332,6 @@ export default function ListaSalas() {
       <footer className="mx-auto max-w-5xl px-4 pb-10">
         <Link to="/sobre" className={`text-sm ${classeLinkArquivo}`}>Sobre o RPG Online</Link>
       </footer>
-    </div>
+    </>
   )
 }

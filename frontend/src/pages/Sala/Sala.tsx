@@ -218,8 +218,8 @@ function Mesa({ sala: salaInicial }: { sala: SalaDetalhe }) {
   const [membros, setMembros] = useState<Membro[]>(salaInicial.membros)
   const sala = { ...salaInicial, membros }
   useEventoSocket<{ membros: Membro[] }>('sala:membros', ({ membros: novos }) => setMembros(novos))
-  // Expulso, banido ou mesa apagada: volta pra lista de mesas com o aviso.
-  useEventoSocket<{ salaId: string; motivo: 'expulso' | 'banido' | 'apagada' }>('sala:removido', ({ salaId, motivo }) => {
+  // Expulso, banido, saiu (em outra aba) ou mesa apagada: volta pra lista de mesas com o aviso.
+  useEventoSocket<{ salaId: string; motivo: 'expulso' | 'banido' | 'saiu' | 'apagada' }>('sala:removido', ({ salaId, motivo }) => {
     if (salaId !== salaInicial.id) return
     navigate('/salas', {
       replace: true,
@@ -228,7 +228,9 @@ function Mesa({ sala: salaInicial }: { sala: SalaDetalhe }) {
           ? `A mesa "${salaInicial.nome}" foi apagada${salaInicial.donoId === usuario.id ? '' : ' pelo dono'}.`
           : motivo === 'banido'
             ? `Você foi banido de "${salaInicial.nome}" pelo dono da mesa.`
-            : `Você foi removido de "${salaInicial.nome}" pelo dono da mesa.`,
+            : motivo === 'saiu'
+              ? `Você saiu de "${salaInicial.nome}".`
+              : `Você foi removido de "${salaInicial.nome}" pelo dono da mesa.`,
       },
     })
   })
