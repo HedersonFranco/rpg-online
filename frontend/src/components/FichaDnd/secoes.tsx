@@ -5,7 +5,7 @@ import { useConfirmar } from '../ui/confirmacaoContext'
 import { Joia, Lacre, Tocha } from '../ui/fantasia'
 import { Icone } from '../ui/Icone'
 import { classeBotaoContorno, classeBotaoIconeFolha, classeBotaoTinta, classeCampo, condensado } from '../ui/estilosArquivo'
-import { sinal, useEnvioFicha, useFocoDeReserva, type PropsFicha, type Rolador } from './comum'
+import { sinal, useEnvioFicha, useFocoDeReserva, type Envio, type PropsFicha, type Rolador } from './comum'
 import { Botao, BotaoRolar, Marcar, Secao } from './pecas'
 
 type PropsSecao = PropsFicha & { rolador: Rolador }
@@ -66,7 +66,7 @@ export function Vida({ ficha, podeEditar, onAtualizada, rolador }: PropsSecao) {
       {podeEditar && caido && (
         <Marcar rotulo="O dano é de acerto crítico (conta duas falhas)" checked={critico} onChange={(e) => setCritico(e.target.checked)} />
       )}
-      {estado !== 'ATIVO' && <div {...focoDaMorte}><Morte ficha={ficha} rolador={rolador} /></div>}
+      {estado !== 'ATIVO' && <div {...focoDaMorte}><Morte ficha={ficha} podeEditar={podeEditar} envio={envio} rolador={rolador} /></div>}
     </Secao>
   )
 }
@@ -74,7 +74,7 @@ export function Vida({ ficha, podeEditar, onAtualizada, rolador }: PropsSecao) {
 const TRES = [0, 1, 2]
 
 // Tocha acesa = sucesso. Falha leva o lacre de cera, para as duas contagens não se confundirem.
-function Morte({ ficha, rolador }: { ficha: FichaDnd; rolador: Rolador }) {
+function Morte({ ficha, podeEditar, envio, rolador }: { ficha: FichaDnd; podeEditar: boolean; envio: Envio; rolador: Rolador }) {
   const { morteSucessos, morteFalhas, exaustao, calculado: { estado } } = ficha
   return (
     <div role="group" aria-label="Salvaguardas contra a morte" className="space-y-3 rounded-sm border-2 border-tinta-900 p-3">
@@ -97,6 +97,12 @@ function Morte({ ficha, rolador }: { ficha: FichaDnd; rolador: Rolador }) {
           className={`${classeBotaoTinta} w-full px-2! whitespace-normal! hover:bg-tinta-700!`}>
           <Icone nome="dados" className="h-4 w-4 shrink-0" /> Rolar contra a morte
         </BotaoRolar>
+      )}
+      {estado === 'CAIDO' && podeEditar && (
+        <Botao title="Alguém socorreu com Medicina ou magia: para de rolar e zera as falhas" ocupado={envio.pendente !== null}
+          onClick={() => envio.enviar('estabilizar', 'POST', '/vida', { estabilizar: true })} className={`${classeBotaoContorno} w-full px-2!`}>
+          Estabilizar
+        </Botao>
       )}
       {estado === 'ESTAVEL' && <p className="text-sm text-tinta-700">Estável: não rola mais. Qualquer cura levanta; novo dano recomeça a contagem.</p>}
       {estado === 'MORTO' && (

@@ -46,6 +46,12 @@ export function curar(v: VidaDnd, cura: number) {
   return { pv_atual: Math.min(v.pv_maximo_cache, v.pv_atual + cura), morteSucessos: 0, morteFalhas: 0 }
 }
 
+// Socorro (Medicina, magia): estável, com a contagem limpa. Se o teste passou, quem decide é a mesa.
+export function estabilizar(v: VidaDnd) {
+  if (estadoDaVida(v) !== 'CAIDO') throw new RegraDndViolada('Só dá para estabilizar quem está morrendo, com 0 Pontos de Vida')
+  return { morteSucessos: 3, morteFalhas: 0 }
+}
+
 // O d20 que valeu: o único, o maior (vantagem) ou o menor (desvantagem).
 export const dadoQueValeu = (r: { dados: number[]; modo: string }) => (r.modo === 'menor' ? Math.min(...r.dados) : Math.max(...r.dados))
 

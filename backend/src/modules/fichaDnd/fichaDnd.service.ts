@@ -12,7 +12,7 @@ import {
   type AlvoDnd, type Vantagem,
 } from '../../engine/dnd/ficha.js'
 import {
-  aplicarMorte, curar, descansoCurto, descansoLongo, pedidoDadoDeVida, RegraDndViolada, rolarDadoDeVida, sofrerDano,
+  aplicarMorte, curar, descansoCurto, descansoLongo, estabilizar, pedidoDadoDeVida, RegraDndViolada, rolarDadoDeVida, sofrerDano,
 } from '../../engine/dnd/vida.js'
 import {
   CAMPOS_ARMA, inteiro, lerClasses, lerCriacao, lerEdicao, lerEntrada, lerPericia, lerProficiencias, logico, umDe, type Corpo,
@@ -149,13 +149,17 @@ export function definirPericia(fichaId: string, usuarioId: string, dados: Corpo)
 
 export function mudarVida(fichaId: string, usuarioId: string, dados: Corpo) {
   return alterar(fichaId, usuarioId, async (tx, ficha) => {
-    const acoes = (['dano', 'cura', 'temporarios'] as const).filter((a) => dados[a] !== undefined)
+    const acoes = (['dano', 'cura', 'temporarios', 'estabilizar'] as const).filter((a) => dados[a] !== undefined)
     const acao = acoes[0]
-    if (!acao || acoes.length > 1) throw new AppError('Informe só um: dano, cura ou temporarios', 400)
+    if (!acao || acoes.length > 1) throw new AppError('Informe só um: dano, cura, temporarios ou estabilizar', 400)
+    if (acao === 'estabilizar') {
+      if (dados.estabilizar !== true) throw new AppError('Estabilizar só aceita true', 400)
+      return gravar(tx, fichaId, estabilizar(ficha))
+    }
     const valor = inteiro('O valor', 0, 999)(dados[acao])
     const critico = logico('Crítico')(dados.critico ?? false)
     // Pontos temporários não somam: o valor novo substitui o antigo.
-    await gravar(tx, fichaId, acao === 'dano' ? sofrerDano(ficha, valor, critico) : acao === 'cura' ? curar(ficha, valor) : { pv_temp: valor })
+    return gravar(tx, fichaId, acao === 'dano' ? sofrerDano(ficha, valor, critico) : acao === 'cura' ? curar(ficha, valor) : { pv_temp: valor })
   })
 }
 
