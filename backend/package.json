@@ -5,10 +5,11 @@
   "main": "index.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc",
+    "build": "prisma generate && tsc",
     "start": "node dist/server.js",
     "lint": "eslint .",
-    "test": "vitest run --dir src"
+    "test": "vitest run --dir src",
+    "test:api": "npm run build && vitest run --dir testes"
   },
   "keywords": [],
   "author": "",
@@ -27,7 +28,8 @@
     "peer": "^1.0.2",
     "pg": "^8.23.0",
     "prisma": "^7.10.0",
-    "socket.io": "^4.8.3"
+    "socket.io": "^4.8.3",
+    "tsx": "^4.23.12"
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",
@@ -43,7 +45,7 @@
     "@types/pg": "^8.23.1",
     "eslint": "^9.39.5",
     "globals": "^17.12.0",
-    "tsx": "^4.23.12",
+    "socket.io-client": "^4.8.3",
     "typescript": "^7.0.2",
     "vitest": "^5.0.1"
   }
