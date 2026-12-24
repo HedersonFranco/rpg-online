@@ -4,10 +4,19 @@ import { gerarConvite, validarConvite } from '../../engine/convite.js'
 import { emitirParaSala, encerrarSala, esquecerPermissoes, expulsarDaSala } from '../../sockets/emissor.js'
 import { removerArquivo } from '../../lib/armazenamento.js'
 import { criarNoLimite, nomeObrigatorio, travar } from '../../lib/limites.js'
+import { Prisma } from '../../generated/prisma/client.js'
 
 // Entrar por convite e remover/banir pegam a mesma trava: sem ela, quem é banido no meio da própria
 // entrada passaria pela conferência do banimento antes de ele existir e voltaria à mesa.
 const travaMembros = (salaId: string) => `membros:${salaId}`
+
+// Conta apagada durante o pedido, ou token dela ainda válido em outra aba: a chave estrangeira recusa.
+function recusarSemConta(erro: unknown): never {
+  if (erro instanceof Prisma.PrismaClientKnownRequestError && erro.code === 'P2003') {
+    throw new AppError('Algo mudou durante o pedido. Recarregue a página e tente de novo.', 409)
+  }
+  throw erro
+}
 
 const LIMITE_SALAS_POR_DONO = 3
 const SISTEMAS_VALIDOS = ['ORDEM_PARANORMAL_1', 'ORDEM_PARANORMAL_2', 'DND_2024'] as const
@@ -42,19 +51,25 @@ export async function criarSala(usuarioId: string, nomeEnviado: unknown, sistema
         create: { usuarioId, papel: 'MESTRE' },
       },
     },
-  }))
+  })).catch(recusarSemConta)
 }
 
-// Cada sala vem com o papel do próprio usuário nela (a lista mostra "mestre"/"jogador").
+// Cada sala vem com o papel do próprio usuário nela (a lista mostra "mestre"/"jogador"), o `membroId` dele
+// (é o que "Sair desta mesa" manda) e quantos participam.
 export async function listarSalasDoUsuario(usuarioId: string) {
   const salas = await prisma.sala.findMany({
     where: {
       OR: [{ donoId: usuarioId }, { membros: { some: { usuarioId } } }],
     },
-    include: { membros: { where: { usuarioId }, select: { papel: true } } },
+    include: { membros: { where: { usuarioId }, select: { id: true, papel: true } }, _count: { select: { membros: true } } },
     orderBy: { createdAt: 'desc' },
   })
-  return salas.map(({ membros, ...sala }) => ({ ...sala, papel: membros[0]?.papel ?? null }))
+  return salas.map(({ membros, _count, ...sala }) => ({
+    ...sala,
+    papel: membros[0]?.papel ?? null,
+    membroId: membros[0]?.id ?? null,
+    participantes: _count.membros,
+  }))
 }
 
 // Não-membro recebe 404 (não 403) para não confirmar que a sala existe.
@@ -150,7 +165,7 @@ export async function entrarComConvite(usuarioId: string, token: string) {
     })
     const membro = membroExistente ?? (await tx.membroSala.create({ data: { usuarioId, salaId: sala!.id, papel: 'JOGADOR' } }))
     return { membro, membroExistente }
-  })
+  }).catch(recusarSemConta)
 
   if (!membroExistente) emitirParaSala(sala!.id, 'sala:membros', { membros: await membrosDaSala(sala!.id) })
   return { sala: sala!, membro }
@@ -204,11 +219,16 @@ async function garantirDono(salaId: string, usuarioId: string) {
   return sala
 }
 
-// Só o dono remove. As fichas da pessoa ficam na mesa (decisão de 29/09/2026): o mestre segue
-// usando ou apaga. Banir também impede a volta por qualquer convite, até o dono desbanir.
+// O dono remove qualquer um; quem não é dono só remove a si mesmo ("Sair desta mesa"). As fichas da pessoa
+// ficam na mesa (decisão de 29/09/2026): o mestre segue usando ou apaga. Banir também impede a volta por
+// qualquer convite, até o dono desbanir.
 export async function removerMembro(salaId: string, membroId: string, usuarioId: string, banir: boolean) {
-  const sala = await garantirDono(salaId, usuarioId)
+  const sala = await buscarSalaOuFalhar(salaId, usuarioId)
   const membro = sala.membros.find((m) => m.id === membroId)
+  const saindo = membro?.usuarioId === usuarioId
+  if (sala.donoId !== usuarioId && (!saindo || banir)) {
+    throw new AppError('Apenas o dono pode remover ou banir membros', 403)
+  }
   if (!membro) {
     throw new AppError('Membro não encontrado', 404)
   }
@@ -218,7 +238,8 @@ export async function removerMembro(salaId: string, membroId: string, usuarioId:
 
   await prisma.$transaction(async (tx) => {
     await travar(tx, travaMembros(salaId))
-    await tx.membroSala.delete({ where: { id: membro.id } })
+    // deleteMany: se a pessoa sair enquanto o dono a bane, o banimento ainda precisa ser gravado.
+    await tx.membroSala.deleteMany({ where: { id: membro.id } })
     if (banir) {
       await tx.banimento.upsert({
         where: { usuarioId_salaId: { usuarioId: membro.usuarioId, salaId } },
@@ -228,7 +249,7 @@ export async function removerMembro(salaId: string, membroId: string, usuarioId:
     }
   })
 
-  await expulsarDaSala(salaId, membro.usuarioId, banir ? 'banido' : 'expulso')
+  await expulsarDaSala(salaId, membro.usuarioId, banir ? 'banido' : saindo ? 'saiu' : 'expulso')
   emitirParaSala(salaId, 'sala:membros', { membros: await membrosDaSala(salaId) })
 }
 
