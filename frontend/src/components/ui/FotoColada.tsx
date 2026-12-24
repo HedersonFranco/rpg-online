@@ -1,14 +1,13 @@
 import { useRef, useState } from 'react'
 import { useAtrasado } from '../../hooks/useAtrasado'
 import { api, BASE_URL, mensagemDeErro } from '../../services/api'
+import { prepararImagem } from '../../services/imagem'
 import { useConfirmar } from './confirmacaoContext'
 import { Spinner } from './Feedback'
 import { Icone } from './Icone'
 import { condensado } from './estilosArquivo'
 
-const LIMITE_MB = 2
-
-// Foto colada na ficha/NPC (avatar, até 2MB). Quem pode editar clica na foto para trocar e no × para tirar.
+// Foto colada na ficha/NPC (avatar). Quem pode editar clica na foto para trocar e no × para tirar.
 // `caminho` é a rota do avatar (/fichas/:id/avatar ou /npcs/:id/avatar); `onSalvo` recebe o que ela devolve.
 export function FotoColada<T>({ nome, url, caminho, podeEditar, onSalvo, onErro, className }: {
   nome: string
@@ -39,14 +38,11 @@ export function FotoColada<T>({ nome, url, caminho, podeEditar, onSalvo, onErro,
   function escolher(arquivo: File | undefined) {
     if (entrada.current) entrada.current.value = '' // escolher o mesmo arquivo de novo ainda dispara
     if (!arquivo) return
-    // Só pra não esperar um envio que vai ser recusado; o servidor confere tamanho e tipo de novo.
-    if (arquivo.size > LIMITE_MB * 1024 * 1024) {
-      onErro(`Essa imagem tem ${(arquivo.size / 1024 / 1024).toFixed(1)}MB — o limite para a foto é ${LIMITE_MB}MB.`)
-      return
-    }
-    const formulario = new FormData()
-    formulario.append('imagem', arquivo)
-    void executar(() => api<T>(caminho, { method: 'PUT', body: formulario }))
+    void executar(async () => {
+      const formulario = new FormData()
+      formulario.append('imagem', await prepararImagem(arquivo))
+      return api<T>(caminho, { method: 'PUT', body: formulario })
+    })
   }
 
   async function tirar() {
