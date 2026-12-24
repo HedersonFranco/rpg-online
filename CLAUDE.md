@@ -95,12 +95,12 @@ Escolhidos medindo: mesa de teste com N itens, API local e build de produção n
 ### Tempo real
 - Rolagem de dados: evento em tempo real, **não persiste** no banco — apenas o resultado mais recente em memória.
 - **Turnos/iniciativa: DENTRO do escopo da v1.** (Decisão revisada em 22/09/2026 — o CLAUDE.md anterior dizia o contrário.)
-  - O mestre inicia o combate informando um valor de iniciativa por participante — digitando, ou (fichas) com "Rolar iniciativa": o servidor rola a perícia Iniciativa de cada ficha marcada (`turno:rolarIniciativa`), cada rolagem vai pro chat e o valor preenche o campo, ainda editável. NPC segue manual (não tem perícias). *(01/10/2026)*
+  - O mestre inicia o combate informando um valor de iniciativa por participante — digitando, ou (fichas) com "Rolar iniciativa": o servidor rola a perícia Iniciativa de cada ficha marcada (`turno:rolarIniciativa`), cada rolagem vai pro chat e o valor preenche o campo, ainda editável. NPC segue manual (não tem perícias). *(01/10/2026)* Cada NPC marcado tem quantidade (1 a 20): entram com a mesma iniciativa, numerados pelo servidor, até 50 participantes no total. Iniciativa em branco não inicia (antes virava 0). *(24/12/2026)*
   - Participantes: fichas dos jogadores + NPCs que o mestre incluir.
   - A barra inferior mostra o jogador ativo e a fila; "Encerrar turno" avança.
   - Só o jogador ativo e o mestre podem encerrar o turno.
   - **Estado do combate é efêmero** — vive em memória do processo Node, sem tabela no banco. Se o servidor reiniciar, o estado se perde e a UI deve avisar claramente ("Sessão reiniciada — reinicie o combate").
-- Reconexão automática (socket e vídeo) sem exigir reload manual; cliente reconectado pede o estado atual via `turno:estadoSolicitado`.
+- Reconexão automática (socket e vídeo) sem exigir reload manual; cliente reconectado pede o estado atual via `turno:estadoSolicitado`. Se `sala:entrar` falhar com a conexão de pé (sem resposta, 429, 500), tenta de novo a cada 3 s; com 404 (removido, ou mesa apagada, enquanto estava sem rede), volta para `/salas` com aviso. *(24/12/2026)*
 
 ### Tempo real — como está implementado (Etapa 9)
 - **Escrita continua pelo REST.** Ficha criada/alterada/perícia treinada: o service grava, e só então `emitirParaSala(salaId, 'ficha:atualizada', { ficha })` distribui. Nenhuma regra de validação duplicada no socket.
@@ -111,7 +111,7 @@ Escolhidos medindo: mesa de teste com N itens, API local e build de produção n
 - **Teto de 60 eventos/s por conexão (12/11/2026, `io.ts`):** o excedente é descartado e recebe ack `{ ok: false, status: 429 }`. O uso mais intenso, arrastar token, manda ~30/s. O chat não tem teto próprio — quem floodar é banido pelo dono.
 - **Cache de permissão de token** (`token:mover`) fica em `socket.data.permissaoToken` e é esvaziado ao trocar o papel (`esquecerPermissoes()` em `emissor.ts`) — antes, mestre rebaixado seguia movendo tudo até recarregar.
 - **Chat persiste** (`Mensagem`, até 1000 caracteres; histórico via `GET /salas/:id/mensagens`, últimas 50). **Rolagem não persiste**: o servidor rola (crypto, ninguém escolhe o resultado) e guarda só a última por sala em memória. Modos: soma, maior (teste de OP1) e menor (OP1 com atributo 0).
-- **Rolagem do mestre em segredo (decisão de 22/10/2026):** o que um mestre rola (painel ou ficha) vai só para os sockets dos mestres da mesa (`publicarRolagem` consulta os mestres a cada rolagem) e chega com `secreta: true` — o bilhete mostra o carimbo "Segredo". Não vira a "última rolagem" da sala (quem entra não a recebe). Com o aviso ligado ("Avisar os jogadores quando eu rolar", no painel Rolagem; preferência deste navegador, guardada no `SalaSocketProvider` para a ficha e o painel lerem o mesmo valor), os jogadores recebem `rolagem:aviso { frase }` — sem resultado. As frases (`FRASES_ROLAGEM_SECRETA` em `salaSocket.ts`) são do Hederson: só ele acrescenta (licença: nada de texto gerado por IA). Rolagens dos jogadores continuam abertas para todos, e a Iniciativa que o mestre rola para as fichas também (`aberta`).
+- **Rolagem do mestre em segredo (decisão de 22/10/2026):** o que um mestre rola (painel ou ficha) vai só para os sockets dos mestres da mesa (`publicarRolagem` consulta os mestres a cada rolagem) e chega com `secreta: true` — o bilhete mostra o carimbo "Segredo". Não vira a "última rolagem" da sala (quem entra não a recebe). Com o aviso ligado ("Avisar os jogadores quando eu rolar", no painel Rolagem; preferência deste navegador, guardada no `SalaSocketProvider` para a ficha e o painel lerem o mesmo valor), os jogadores recebem `rolagem:aviso { frase }` — sem resultado. As frases (`FRASES_ROLAGEM_SECRETA` em `salaSocket.ts`) são do Hederson: só ele acrescenta (licença: nada de texto gerado por IA). Rolagens dos jogadores continuam abertas para todos, e a Iniciativa que o mestre rola para as fichas também (`aberta`). **Exceção (24/12/2026):** na quinta edição, a salvaguarda contra a morte e o dado de vida rolados pelo mestre vão para a mesa toda, porque mudam a ficha, que todos veem.
 - **Rolagem de arma (05/11/2026):** `rolagem:teste { fichaId, tipo: 'ataque'|'dano'|'critico', entradaId }` — mesma regra do teste de perícia: o cliente diz só qual arma e qual botão, tudo sai do banco; o ataque traz `ameacaCritico: true` quando o d20 que valeu atinge a margem.
 - **Rolagens a partir da ficha e de dano (01/10/2026):** `rolagem:teste { fichaId, tipo: 'pericia'|'atributo', nome }` — o cliente diz só QUAL teste; dados e bônus saem da ficha no banco (`pedidoDeTeste()` no motor, função pura), ninguém infla o próprio bônus. Rola quem pode editar a ficha (dono ou mestre — `403` pro resto). Atributo puro = (atributo)d20, fica com o melhor, sem bônus (0 → 2d20, pior). `rolagem:rolar { expressao }` aceita dano livre (`rolarExpressao()`: "2d6+1d8+3", até 10 termos/50 dados, mesmas faces). Toda rolagem traz `detalhe` (dados formatados no servidor) e, quando vem da ficha, `rotulo` ("Fortitude · Helena Duarte"). Na ficha, o teste da perícia e os atributos do círculo são os botões de rolar; o bilhete do resultado aparece também no pé da ficha (o chat pode estar escondido atrás dela).
 - **Bilhete compacto (22/10/2026):** a rolagem da ficha traz também `teste` (`sigla`, `atributo`, `ficha`, `d20`, `bonus`) e o bilhete mostra "INV (INT) · Franco" ⬡3 +5 — o ⬡ é o d20 com a quantidade de dados, e atributo 0 vira ⬡-1 (rola dois e fica com o pior). O nome por extenso fica no título e no leitor de tela. Siglas de 3 letras no catálogo (`engine/pericias.ts`), nenhuma igual à de um atributo (Fortitude é FRT, não FOR). Rolagem livre continua com "fulano rolou 2d6+3".
@@ -123,6 +123,7 @@ Escolhidos medindo: mesa de teste com N itens, API local e build de produção n
 ### Mapa, tokens e vídeo — como está implementado (Etapa 10)
 - **Mapa ativo por sala** (`Sala.mapaAtivoId`, persistido). Lista de mapas é só do mestre (material de preparo, pode ter spoiler); jogador só vê o ativo.
 - **Tokens:** só o mestre cria/remove; mestre move qualquer um, jogador só o da própria ficha (servidor valida, `403`). Posição em pixels da imagem original (zoom/pan não afetam o que vai pro servidor). Payload do token: da ficha, nome + PV + foto; do NPC, só nome/foto. Só o círculo é clicável (nome/barra não encolhem com zoom e cobririam vizinhos). Token novo nasce no centro da tela, desviado se já houver outro ali.
+- **Teclado no mapa (24/12/2026):** Enter ou Espaço seleciona o token; as setas movem o token focado de quem pode movê-lo, 10 px de tela por toque e 50 com Shift. Tecla apertada só distribui (`final: false`); soltar ou perder o foco grava uma vez. Setas para mover o mapa ficaram de fora.
 - Upload e as armadilhas do PeerJS no servidor: `backend/CLAUDE.md`. Zoom/pan, vídeo e câmera no cliente: `frontend/CLAUDE.md`.
 
 ---
@@ -158,7 +159,7 @@ Escolhidos medindo: mesa de teste com N itens, API local e build de produção n
 - Jogador: altera apenas própria ficha (`usuario_id == ficha.usuario_id`).
 - Mestre: altera qualquer ficha da sala (checar papel em `MembroSala`).
 - **Toda rota de escrita** (`POST`, `PATCH`, `DELETE`) valida propriedade ou papel de mestre. Estar autenticado não basta.
-- **Avatar só pelo envio (decisão de 10/10/2026, revista em 10/11/2026 com o upload — RNF10):** a foto de ficha e de NPC só entra por `PUT /fichas/:id/avatar` (dono ou mestre) e `PUT /npcs/:id/avatar` (mestre) — PNG/JPEG/WebP pelos bytes, até 2MB, permissão conferida antes do arquivo chegar à memória; `DELETE` na mesma rota tira. Criação e PATCH **ignoram** `avatarUrl`. Por quê: (1) URL externa num `<img>` faz o navegador de cada pessoa da mesa entregar o IP a terceiros (era o motivo de 10/10); (2) cada avatar é um arquivo só daquele registro, então trocar, tirar ou apagar a ficha/NPC/mesa apaga o antigo do disco — se o PATCH aceitasse uma URL de `/uploads`, um jogador apontaria para a imagem do mapa e a apagaria ao tirar a foto. O front sempre monta o avatar com `BASE_URL`; a peça é `ui/FotoColada.tsx` (clicar na foto troca, × tira com confirmação).
+- **Avatar só pelo envio (decisão de 10/10/2026, revista em 10/11/2026 com o upload — RNF10):** a foto de ficha e de NPC só entra por `PUT /fichas/:id/avatar` (dono ou mestre) e `PUT /npcs/:id/avatar` (mestre) — PNG/JPEG/WebP pelos bytes, até 2MB, permissão conferida antes do arquivo chegar à memória; `DELETE` na mesma rota tira. Criação e PATCH **ignoram** `avatarUrl`. Por quê: (1) URL externa num `<img>` faz o navegador de cada pessoa da mesa entregar o IP a terceiros (era o motivo de 10/10); (2) cada avatar é um arquivo só daquele registro, então trocar, tirar ou apagar a ficha/NPC/mesa apaga o antigo do disco — se o PATCH aceitasse uma URL de `/uploads`, um jogador apontaria para a imagem do mapa e a apagaria ao tirar a foto. O front sempre monta o avatar com `BASE_URL`; a peça é `ui/FotoColada.tsx` (clicar na foto troca, × tira com confirmação). A foto (ficha, NPC, montaria) é redesenhada no navegador antes do envio (`services/imagem.ts`, 24/12/2026): sem metadados (foto de celular pode levar a localização), na rotação certa e com até 1024 px no lado maior; os 2MB valem para o resultado. Mapas não passam por isso.
 - **Senha e JWT (decisão de 10/10/2026):** senha de 8 a 72 bytes no cadastro (o bcrypt ignora o que passa de 72 — antes, "a"×72 + qualquer final entrava na mesma conta); contas antigas seguem entrando. Senha de tipo errado → `400`/`401`, nunca `500`. O JWT só é aceito em HS256, e o servidor **não sobe** com `JWT_SECRET` de menos de 32 caracteres (ver `.env.example`). `X-Powered-By` desligado.
 - **Login com tempo igual (12/11/2026):** email inexistente também roda o bcrypt (contra um hash falso), senão a resposta mais rápida entregava quem tem conta. O cadastro ainda diz "Email já cadastrado" — esconder isso exigiria confirmação por email, fora da v1.
 - **Postgres só em `127.0.0.1` (12/11/2026):** a senha do `docker-compose.yml` é pública (está no repositório), então a porta não escuta na rede. Em produção, senha própria.
@@ -222,6 +223,8 @@ A quinta edição tem as tabelas de regra em `docs/DND.md`; aqui ficam as difere
 ---
 
 ## Convenções de commit
+
+**CI em cada PR** (`.github/workflows/ci.yml`, 24/12/2026): testes, lint, build e testes de API com Postgres. Sem segredos e sem deploy; nunca `pull_request_target`.
 
 ```
 feat: <descrição curta>      # nova funcionalidade
@@ -323,7 +326,12 @@ npx prisma migrate dev --name <nome>
 npx prisma studio                  # GUI do banco
 npx prisma db seed                 # roda o seed
 
-# Healthcheck
+# Testes de API (backend): sobem o servidor de verdade. O banco precisa ter "teste" no nome, com migrations e seed.
+# No PowerShell: $env:DATABASE_URL = "postgresql://USUARIO:SENHA@127.0.0.1:5433/rpg_teste?schema=public"
+npx prisma migrate deploy && npx prisma db seed   # só na primeira vez ou quando o schema mudar
+npm run test:api
+
+# Healthcheck (consulta o banco: 200 ou 503)
 curl http://localhost:3333/health
 ```
 
