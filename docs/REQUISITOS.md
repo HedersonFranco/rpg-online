@@ -113,7 +113,7 @@ comparadas por script com o texto do SRD 5.2.1; API e socket com contas de mestr
 | RN11 | Só quem está na vez ou o mestre encerram o turno. O combate vive em memória: se o servidor reiniciar, a tela avisa. |
 | RN12 | A rolagem não é gravada; só a última de cada mesa fica em memória. O chat é gravado (até 1000 caracteres). |
 | RN13 | Toda ação destrutiva pede confirmação. |
-| RN14 | A rolagem do mestre é secreta: só os mestres a recebem (e ela não fica como a última da mesa). Com o aviso ligado, os jogadores veem só uma frase, sem resultado. As rolagens dos jogadores e a Iniciativa que o mestre rola para as fichas deles são abertas para todos. |
+| RN14 | A rolagem do mestre é secreta: só os mestres a recebem (e ela não fica como a última da mesa). Com o aviso ligado, os jogadores veem só uma frase, sem resultado. As rolagens dos jogadores e a Iniciativa que o mestre rola para as fichas deles são abertas para todos. Exceção (24/12/2026): na quinta edição, a salvaguarda contra a morte e o dado de vida rolados pelo mestre também são abertos, porque mudam a ficha, que todos veem. |
 | RN15 | Limites por mesa (05/11/2026, escolhidos medindo): 10 mapas, 100 tokens por mapa, 40 agentes, 100 entradas por ficha, 200 NPCs, 20 montarias, 100 pastas. Acima do limite, o pedido é recusado com mensagem que diz o que apagar; pedidos simultâneos não passam do limite. Números e medições no CLAUDE.md, "Limites por mesa". Nomes (mesa, agente, origem, trilha, NPC, pasta, mapa, objeto no mapa) têm até 100 caracteres, e os atributos do NPC até 4000 (12/11/2026). |
 
 ---
@@ -134,7 +134,7 @@ com 6 contas numa mesma mesa (1 mestre + 5 jogadores). Navegador: Microsoft Edge
 | RNF07 | Validade da sessão | JWT de 24 h, sem refresh token | 24 h (lido do token emitido). A conexão em tempo real também vence (12/11/2026): o servidor a derruba quando o JWT expira e a aba aberta vai para o login — no Edge, 0,1 s depois de vencer | ✅ |
 | RNF08 | Proteção de login | 10 tentativas/min por IP em `/auth`; a 11ª → 429 | 10 × 401 e a 11ª × 429. Email inexistente leva o mesmo tempo que senha errada (12/11/2026: 96 ms × 93,5 ms; antes respondia sem rodar o bcrypt e o tempo entregava quem tem conta) | ✅ |
 | RNF09 | Upload de mapa | Máx. 10 MB; tipo pelos bytes | 10,5 MB → 413; tipo detectado pelos bytes (Etapa 10) | ✅ |
-| RNF10 | Upload de avatar | Máx. 2 MB | Foto de agente e de NPC (10/11/2026, API + build de produção no navegador): 2,5 MB → 413; HTML com nome .png → 400; quem não pode → 403 antes de o arquivo chegar ao servidor; trocar, tirar ou apagar ficha/NPC/mesa apaga o arquivo antigo; token muda ao vivo na outra tela. No navegador, 3 MB é recusado sem enviar | ✅ |
+| RNF10 | Upload de avatar | Máx. 2 MB | Foto de agente e de NPC (10/11/2026, API + build de produção no navegador): 2,5 MB → 413; HTML com nome .png → 400; quem não pode → 403 antes de o arquivo chegar ao servidor; trocar, tirar ou apagar ficha/NPC/mesa apaga o arquivo antigo; token muda ao vivo na outra tela. Desde 24/12/2026 a foto é reduzida no navegador (até 1024 px, sem metadados) antes do envio, e o limite vale para o resultado: JPEG de 5,4 MB com localização → 131 KB sem ela | ✅ |
 | RNF11 | Reconexão do socket | Automática em até 30 s | Queda percebida em 15 s; reconectou 1,3 s depois de a rede voltar | ✅ |
 | RNF12 | Reconexão do vídeo | Automática; após 3 falhas, botão "Reconectar" | Verificado na Etapa 10 (queda simulada, os dois papéis) | ✅ |
 | RNF13 | Degradação sem câmera | Mesa funciona em texto + mapa | Verificado na Etapa 10 | ✅ |
