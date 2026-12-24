@@ -74,6 +74,12 @@ Contrato e regras em `docs/DND.md`. O que não se vê de fora:
 
 ---
 
+## Pedido malformado responde 4xx (24/12/2026)
+
+`comoAppError()` (`errors/AppError.ts`) é o ponto comum ao REST (`errorHandler`) e ao socket (`tratar`): dado que o banco recusa vira `400` em qualquer rota ou evento — caractere nulo, número fora da coluna (classe 22 do Postgres) e tipo errado (`PrismaClientValidationError`, que segue no log porque também pode ser consulta errada nossa). Validar no service continua valendo quando a mensagem precisa dizer qual campo. Erros do Express e do body-parser mantêm o status deles (JSON inválido `400`, corpo acima de 100 KB `413`); formulário de imagem malformado vira `400` em `upload.ts`.
+
+---
+
 ## Mapa e vídeo no servidor (Etapa 10)
 
 - **Upload:** `multer` em memória, limite 10MB (`413` acima). Tipo detectado pelos **bytes** (PNG/JPEG/WebP), nunca pela extensão. `salvarArquivo()` em `lib/armazenamento.ts` grava em `backend/uploads/` (fora do Git) — é o único ponto a trocar por S3. Servido com `X-Content-Type-Options: nosniff`.
