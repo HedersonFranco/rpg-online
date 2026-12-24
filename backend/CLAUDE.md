@@ -93,8 +93,8 @@ Contrato e regras em `docs/DND.md`. O que não se vê de fora:
 backend/
 └── src/
     ├── modules/
-    │   ├── usuario/    ← cadastro, login, /auth/me
-    │   ├── sala/       ← mesas, membros, convite, expulsar/banir; monta as rotas /salas/:id/*
+    │   ├── usuario/    ← cadastro, login, /auth/me, trocar senha, apagar a conta
+    │   ├── sala/       ← mesas, membros, convite, expulsar/banir/sair; monta as rotas /salas/:id/*
     │   ├── ficha/      ← só OP1
     │   ├── fichaDnd/   ← quinta edição
     │   ├── npc/
@@ -131,6 +131,8 @@ backend/
 ```
 
 Cada módulo em `modules/` tem `<modulo>.controller.ts`, `<modulo>.service.ts`, `<modulo>.routes.ts` e um `README.md` (rotas, quem pode, regras, dependências, testes) — exceções: `mensagem` (sem routes) e `rtc` (só routes). `Sessao` e `Documento` existem no schema, mas ainda não têm módulo.
+
+**Senha esquecida:** `npx tsx scripts/redefinir-senha.ts <email>`, em `backend/` no servidor, gera uma senha nova e a mostra uma vez.
 
 ---
 

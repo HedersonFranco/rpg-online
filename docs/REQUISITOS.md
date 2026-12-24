@@ -28,6 +28,8 @@ visual em [`DESIGN.md`](../DESIGN.md), decisões em [`CLAUDE.md`](../CLAUDE.md) 
 | RF03 | Manter a sessão ao recarregar a página | E | ✅ | Etapa 8 |
 | RF04 | Sair da conta | E | ✅ | Etapa 8 |
 | RF05 | Página de apresentação pública (o que é, por que existe, para quem, como funciona) | I | ✅ | Etapa 11 (textos a reescrever pelo autor) |
+| RF56 | Apagar a própria conta, com a senha: as mesas da pessoa somem; nas dos outros, fichas e montarias passam para o dono da mesa | E | ✅ | 24/12/2026: `testes/conta.test.ts` e navegador com duas contas |
+| RF57 | Trocar a senha logado; script no servidor para quem a esqueceu | E | ✅ | 24/12/2026: `testes/conta.test.ts` e navegador |
 
 ### 1.2 Mesas e membros
 
@@ -104,7 +106,7 @@ comparadas por script com o texto do SRD 5.2.1; API e socket com contas de mestr
 | RN02 | O papel (mestre/jogador) é por pessoa **e** mesa, não fixo no perfil. Quem cria a mesa é dono e mestre. |
 | RN03 | Cada mesa tem um sistema, escolhido na criação e imutável; a ficha herda o sistema da mesa. |
 | RN04 | O convite expira em 7 dias e só o dono o gera **e o vê** (a API não entrega o link a outros membros). |
-| RN05 | Só o dono expulsa, bane, desbane, troca papel e apaga a mesa. O dono não pode ser removido. |
+| RN05 | Só o dono expulsa, bane, desbane, troca papel e apaga a mesa. O dono não pode ser removido. Quem não é dono pode sair sozinho; as fichas ficam na mesa. |
 | RN06 | Banido não entra pela mesa por nenhum convite até ser desbanido. As fichas de quem sai ficam na mesa. |
 | RN07 | Jogador edita as próprias fichas; mestre edita qualquer ficha da mesa. Conflito: vale a última escrita. |
 | RN08 | O servidor é o único que calcula valores derivados (PV/PE/San máximos, testes, habilidades). |
@@ -139,7 +141,7 @@ com 6 contas numa mesma mesa (1 mestre + 5 jogadores). Navegador: Microsoft Edge
 | RNF12 | Reconexão do vídeo | Automática; após 3 falhas, botão "Reconectar" | Verificado na Etapa 10 (queda simulada, os dois papéis) | ✅ |
 | RNF13 | Degradação sem câmera | Mesa funciona em texto + mapa | Verificado na Etapa 10 | ✅ |
 | RNF14 | Estados de erro e de carregamento | Nenhuma tela branca; carregamento após 300 ms | Verificado nas Etapas 8–11; erro geral capturado (`ErrorBoundary`) | ✅ |
-| RNF15 | Confirmação em ação destrutiva | Toda ação destrutiva confirma | Apagar mesa, expulsar, banir, remover mapa/token/NPC, apagar agente, apagar entrada da ficha, encerrar combate | ✅ |
+| RNF15 | Confirmação em ação destrutiva | Toda ação destrutiva confirma | Apagar conta, apagar mesa, sair da mesa, expulsar, banir, remover mapa/token/NPC, apagar agente, apagar entrada da ficha, encerrar combate | ✅ |
 | RNF16 | Texto do usuário seguro (XSS) | Todo texto sanitizado | Nenhum HTML cru no frontend (React escapa); chat com `<b>` aparece como texto | ✅ |
 | RNF17 | Acessibilidade | WCAG AA como régua | Contraste AA, foco visível, abas por teclado, diálogos com foco preso, texto ≥ 12 px | 🔄 Sem auditoria formal com leitor de tela |
 | RNF18 | Fluxo principal sem erro no console | Login → mesa → ficha → combate → mapa | Zero erros no console no build de produção | ✅ |
