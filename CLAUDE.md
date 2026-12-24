@@ -21,7 +21,7 @@ do projeto: continua sendo produto para lançamento. Nunca adicionar licença op
 Referências de qualidade: **Owlbear Rodeo** (mapa/tokens/biblioteca) e **C.R.I.S.** (ficha de Ordem Paranormal).
 Isso significa: estados de erro, estados de carregamento e confirmação em ações destrutivas são **requisito**, não polimento opcional.
 
-**Onde está cada coisa (04/11/2026):** este arquivo vale para o projeto inteiro. O que só vale dentro de uma pasta está em `backend/CLAUDE.md` e `frontend/CLAUDE.md` (o Claude Code lê cada um quando trabalha naquela pasta); os critérios das etapas já fechadas estão em `docs/ETAPAS.md`.
+**Onde está cada coisa (04/11/2026):** este arquivo vale para o projeto inteiro. O que só vale dentro de uma pasta está em `backend/CLAUDE.md` e `frontend/CLAUDE.md` (o Claude Code lê cada um quando trabalha naquela pasta); os critérios das etapas já fechadas estão em `docs/ETAPAS.md`. Decisões de 24/12/2026 (o que fazer antes do lançamento, o que ficou para depois e o que é só do Hederson): `docs/DECISOES.md`.
 
 ---
 
@@ -173,7 +173,7 @@ Escolhidos medindo: mesa de teste com N itens, API local e build de produção n
 rpg-online/
 ├── backend/     ← API REST, socket, motor de cálculo — árvore em backend/CLAUDE.md
 ├── frontend/    ← React — árvore em frontend/CLAUDE.md
-├── docs/        ← REQUISITOS.md, ETAPAS.md
+├── docs/        ← REQUISITOS.md, ETAPAS.md, DECISOES.md, DND.md
 ├── PRODUCT.md   ← contexto do produto e resumo da licença
 ├── DESIGN.md    ← sistema visual
 └── CLAUDE.md
