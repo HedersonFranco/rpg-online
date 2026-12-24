@@ -7,6 +7,7 @@ export type NomeIcone =
   | 'mais' | 'menos' | 'dados'
   | 'camera' | 'cameraDesligada' | 'microfone' | 'lixeira' | 'ajustar'
   | 'chat' | 'recolher' | 'membros' | 'certo' | 'errado' | 'estrela' | 'estrelaCheia' | 'montaria'
+  | 'divisaoPadrao' | 'divisaoCameras' | 'divisaoFicha' | 'divisaoSemBarras'
 
 const caminhos: Record<NomeIcone, ReactNode> = {
   mesa: (<><rect x="3" y="3" width="7" height="9" rx="1" /><rect x="14" y="3" width="7" height="5" rx="1" /><rect x="14" y="12" width="7" height="9" rx="1" /><rect x="3" y="16" width="7" height="5" rx="1" /></>),
@@ -40,6 +41,11 @@ const caminhos: Record<NomeIcone, ReactNode> = {
   errado: <path d="M18 6 6 18M6 6l12 12" />,
   estrela: <path d="M12 2.5l2.9 5.9 6.6 1-4.75 4.6 1.1 6.5L12 17.4l-5.85 3.1 1.1-6.5L2.5 9.4l6.6-1z" />,
   estrelaCheia: <path d="M12 2.5l2.9 5.9 6.6 1-4.75 4.6 1.1 6.5L12 17.4l-5.85 3.1 1.1-6.5L2.5 9.4l6.6-1z" fill="currentColor" />,
+  // Plantas da mesa: mapa em cima, câmeras embaixo, painel à direita.
+  divisaoPadrao: (<><rect x="2" y="4" width="20" height="16" rx="1" /><path d="M16 4v16M2 16h14" /></>),
+  divisaoCameras: (<><rect x="2" y="4" width="20" height="16" rx="1" /><path d="M16 4v16M2 9h14M9 9v11" /></>),
+  divisaoFicha: (<><rect x="2" y="4" width="20" height="16" rx="1" /><path d="M10 4v16M2 16h8M14 9h4M14 13h4" /></>),
+  divisaoSemBarras: (<><rect x="2" y="4" width="20" height="16" rx="1" /><path d="M2 16h20" /></>),
   // Ferradura: as montarias da mesa.
   montaria: (<><path d="M6 4v8a6 6 0 0 0 12 0V4" /><path d="M4 4h4M16 4h4M9 8v1M15 8v1M9.5 13v1M14.5 13v1" /></>),
 }

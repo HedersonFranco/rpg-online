@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSalaSocket } from '../../hooks/useSocket'
 import { useVideoChamada, type ModoCamera } from '../../hooks/useVideoChamada'
 import type { EstadoPar } from '../../services/malhaVideo'
 import type { SalaDetalhe, Usuario } from '../../services/tipos'
@@ -59,20 +60,24 @@ export function AvisoCamera({ video }: { video: ReturnType<typeof useVideoChamad
   )
 }
 
-// Metade esquerda da régua inferior: uma foto por membro da mesa, com borda de papel impresso.
-// `alturaFoto` acompanha a altura da régua; a largura segue 16:9, mas nunca passa da faixa (aí o vídeo recorta).
-export function FaixaVideo({ sala, usuario, video, alturaFoto }: {
+// Uma foto por membro da mesa, com borda de papel impresso. Na régua, fotos 16:9 em fila que rola para o
+// lado; em `grade` (câmeras maiores), todas à vista dividindo o espaço — o vídeo recorta para preencher.
+export function FaixaVideo({ sala, usuario, video, grade }: {
   sala: SalaDetalhe
   usuario: Usuario
   video: ReturnType<typeof useVideoChamada>
-  alturaFoto: number
+  grade: boolean
 }) {
-  // A régua é dividida com o turno (que cresce 1, ou 2 em combate): no tamanho padrão as fotos
-  // ficam com ~metade (~1/3 em combate) e rolam para o lado; câmeras maiores ganham largura na
-  // mesma proporção. O turno nunca encolhe abaixo do que os botões dele precisam.
+  const { combate } = useSalaSocket()
+  const total = sala.membros.length
+  const colunas = total <= 3 ? total : Math.ceil(Math.sqrt(total))
+  // A régua é dividida com o turno (que cresce 1, ou 2 em combate): as fotos ficam com ~metade
+  // (~1/3 em combate). Em combate e com o centro abaixo de 900px os dois não cabem lado a lado: as fotos
+  // tomam a linha toda e o turno desce. Pela largura, não pelo nome da vez, para o mapa não pular a cada turno.
   return (
-    <section aria-label="Participantes" style={{ flexGrow: alturaFoto / 72 }} className="flex min-w-0 basis-0 items-center gap-2">
-      <ul className="flex min-w-0 items-center gap-2 overflow-x-auto py-1">
+    <section aria-label="Participantes" className={grade ? 'min-h-0 flex-1' : `flex min-w-0 grow basis-32 items-center ${combate ? '@max-[56.25rem]:basis-full' : ''}`}>
+      <ul style={grade ? { gridTemplateColumns: `repeat(${colunas}, minmax(0, 1fr))` } : undefined}
+        className={grade ? 'grid h-full auto-rows-[minmax(6rem,1fr)] gap-2 overflow-y-auto' : 'flex min-w-0 items-center gap-2 overflow-x-auto py-1'}>
         {sala.membros.map((membro) => {
           const souEu = membro.usuarioId === usuario.id
           const dele = video.participantes.filter((p) => p.usuarioId === membro.usuarioId)
@@ -91,13 +96,13 @@ export function FaixaVideo({ sala, usuario, video, alturaFoto }: {
           }
 
           return (
-            <li key={membro.id} data-membro={membro.usuario.nome} style={{ height: alturaFoto, width: Math.round((alturaFoto * 16) / 9) }}
-              className={`relative max-w-full shrink-0 overflow-hidden rounded-[2px] border-[3px] border-papel-100 bg-arquivo-800 shadow-[0_6px_12px_-8px_rgb(0_0_0/0.9)] ${online ? '' : 'opacity-50'}`}>
+            <li key={membro.id} data-membro={membro.usuario.nome}
+              className={`relative [container-type:size] ${grade ? '' : 'h-18 w-32 max-w-full shrink-0'} overflow-hidden rounded-[2px] border-[3px] border-papel-100 bg-arquivo-800 shadow-[0_6px_12px_-8px_rgb(0_0_0/0.9)] ${online ? '' : 'opacity-50'}`}>
               {stream ? (
                 <VideoAoVivo stream={stream} silenciado={souEu} nome={membro.usuario.nome} />
               ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-0.5 pt-2 pb-5">
-                  <span aria-hidden="true" style={{ fontSize: Math.round(alturaFoto / 3) }} className={`leading-none font-extrabold text-grafite-300 ${condensado}`}>
+                  <span aria-hidden="true" className={`text-[33cqh] leading-none font-extrabold text-grafite-300 ${condensado}`}>
                     {membro.usuario.nome.charAt(0).toUpperCase()}
                   </span>
                   {!souEu && estado === 'falhou' && principal ? (

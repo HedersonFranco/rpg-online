@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth, useUsuarioLogado } from '../../hooks/useAuth'
 import { useRecurso } from '../../hooks/useRecurso'
 import { useVideoChamada } from '../../hooks/useVideoChamada'
-import { preferenciaBooleana, preferenciaNumero, usePreferencia } from '../../hooks/usePreferencia'
-import { AlcaRedimensionar } from '../../components/ui/AlcaRedimensionar'
+import { preferenciaBooleana, usePreferencia } from '../../hooks/usePreferencia'
 import { NOME_SISTEMA, type Membro, type SalaDetalhe, type Usuario } from '../../services/tipos'
 import { Alerta, Carregando } from '../../components/ui/Feedback'
 import { Abas, type Aba } from '../../components/ui/Abas'
@@ -75,33 +74,36 @@ const ROTULO_POR_QUANTIDADE: Record<number, string> = {
   5: 'sr-only @min-[20.25rem]:group-aria-selected:not-sr-only @min-[33.5rem]:not-sr-only',
 }
 
-// Tamanhos ajustáveis (px). O mínimo da régua é o tamanho de sempre; para sumir com ela há o botão de recolher.
-const PAINEL = { min: 320, max: 560, padrao: 380 }
-const REGUA = { min: 96, max: 300, padrao: 96 }
-// O centro (mapa + régua) nunca fica mais estreito que isto: é o que cabe do turno em combate + uma foto.
-// Em 1280px o painel fica no máximo em 380px; em telas maiores, ele pode ir até 560px.
-const CENTRO_MIN = 828
-const BARRA_ESQUERDA = 72
+// Divisões prontas da mesa (no lugar de arrastar bordas): cada botão do cabeçalho é um desenho da tela.
+type Divisao = 'padrao' | 'cameras' | 'ficha' | 'semBarras'
+const DIVISOES: { chave: Divisao; rotulo: string; icone: NomeIcone }[] = [
+  { chave: 'padrao', rotulo: 'Padrão: mapa, câmeras e painel', icone: 'divisaoPadrao' },
+  { chave: 'cameras', rotulo: 'Câmeras maiores, mapa menor', icone: 'divisaoCameras' },
+  { chave: 'ficha', rotulo: 'Painel da ficha maior', icone: 'divisaoFicha' },
+  { chave: 'semBarras', rotulo: 'Mapa maior e câmeras, sem barras laterais', icone: 'divisaoSemBarras' },
+]
+const preferenciaDivisao = (salvo: unknown) => DIVISOES.find((d) => d.chave === salvo)?.chave ?? 'padrao'
 
-const larguraMaxPainel = () =>
-  Math.max(PAINEL.min, Math.min(PAINEL.max, Math.max(window.innerWidth, 1280) - BARRA_ESQUERDA - CENTRO_MIN))
-
-function useLarguraMaxPainel() {
-  const [max, setMax] = useState(larguraMaxPainel)
-  useEffect(() => {
-    const aoRedimensionar = () => setMax(larguraMaxPainel())
-    window.addEventListener('resize', aoRedimensionar)
-    return () => window.removeEventListener('resize', aoRedimensionar)
-  }, [])
-  return max
+function BotoesDivisao({ ativa, onEscolher }: { ativa: Divisao; onEscolher: (divisao: Divisao) => void }) {
+  return (
+    <div role="group" aria-label="Divisão da mesa" className="flex items-center gap-1">
+      {DIVISOES.map(({ chave, rotulo, icone }) => (
+        <button key={chave} type="button" onClick={() => onEscolher(chave)} aria-pressed={chave === ativa} aria-label={rotulo} title={rotulo}
+          className={classeBotaoIconeArquivo}>
+          <Icone nome={icone} className="h-5 w-5" />
+        </button>
+      ))}
+    </div>
+  )
 }
 
 // Coluna direita: uma pasta aberta com abas. Recolhida, sobra uma faixa com os atalhos.
-function PainelDireito({ sala, usuario, souMestre, aberto, aba, onAbrir, onRecolher, visaoFicha, onVisaoFicha, centroDoMapa }: {
+function PainelDireito({ sala, usuario, souMestre, aberto, largo, aba, onAbrir, onRecolher, visaoFicha, onVisaoFicha, centroDoMapa }: {
   sala: SalaDetalhe
   souMestre: boolean
   usuario: Usuario
   aberto: boolean
+  largo: boolean
   aba: AbaPainel
   onAbrir: (aba: AbaPainel) => void
   onRecolher: () => void
@@ -109,10 +111,6 @@ function PainelDireito({ sala, usuario, souMestre, aberto, aba, onAbrir, onRecol
   onVisaoFicha: (visao: VisaoPainelFicha) => void
   centroDoMapa: CentroDoMapa
 }) {
-  const [larguraSalva, setLargura] = usePreferencia('mesa:larguraPainel', preferenciaNumero(PAINEL.padrao, PAINEL.min, PAINEL.max))
-  // A preferência fica guardada inteira; numa tela menor ela só é limitada na exibição.
-  const max = useLarguraMaxPainel()
-  const largura = Math.min(larguraSalva, max)
   if (!aberto) {
     return (
       <PastaDeFolhas lado="direita" rotulo="Painel lateral (recolhido)" onEscolher={onAbrir}
@@ -133,8 +131,7 @@ function PainelDireito({ sala, usuario, souMestre, aberto, aba, onAbrir, onRecol
     ),
   }))
   return (
-    <aside aria-label="Painel lateral" style={{ width: largura }} className="relative flex shrink-0 flex-col border-l border-arquivo-700 bg-arquivo-850">
-      <AlcaRedimensionar eixo="x" rotulo="Largura do painel" valor={largura} onMudar={setLargura} {...PAINEL} max={max} />
+    <aside aria-label="Painel lateral" className={`relative flex shrink-0 flex-col border-l border-arquivo-700 bg-arquivo-850 ${largo ? 'w-[clamp(512px,40vw,640px)]' : 'w-[380px]'}`}>
       <div className="@container flex shrink-0 items-end gap-1 border-b-2 border-kraft-500 px-2 pt-2">
         <button type="button" onClick={onRecolher} aria-label="Recolher painel" title="Recolher painel"
           className="mb-1 flex h-8 w-8 items-center justify-center rounded-[3px] text-grafite-300 hover:bg-arquivo-800 hover:text-kraft-300 focus-visible:outline-2 focus-visible:outline-kraft-400">
@@ -239,7 +236,7 @@ function Mesa({ sala: salaInicial }: { sala: SalaDetalhe }) {
   const [vista, setVista] = useState<Vista>('mesa')
   const [painelAberto, setPainelAberto] = usePreferencia('mesa:painelAberto', preferenciaBooleana(true))
   const [reguaAberta, setReguaAberta] = usePreferencia('mesa:reguaAberta', preferenciaBooleana(true))
-  const [alturaRegua, setAlturaRegua] = usePreferencia('mesa:alturaRegua', preferenciaNumero(REGUA.padrao, REGUA.min, REGUA.max))
+  const [divisao, setDivisao] = usePreferencia('mesa:divisao', preferenciaDivisao)
   const [abaPainel, setAbaPainel] = useState<AbaPainel>('ficha')
   const [visaoFicha, setVisaoFicha] = useState<VisaoPainelFicha>(null)
   // O mapa diz onde fica o ponto livre no centro da vista; a aba Montarias usa no "Pôr no mapa".
@@ -251,12 +248,21 @@ function Mesa({ sala: salaInicial }: { sala: SalaDetalhe }) {
     setAbaPainel(aba)
     setPainelAberto(true)
   }
+  // A tela fica igual ao desenho do botão: o que estava recolhido volta.
+  function escolherDivisao(nova: Divisao) {
+    setDivisao(nova)
+    setPainelAberto(true)
+    setReguaAberta(true)
+  }
   function recolherPainel() {
     setPainelAberto(false)
   }
   const souMestre = sala.membros.some((m) => m.usuarioId === usuario.id && m.papel === 'MESTRE')
+  const semBarras = divisao === 'semBarras'
+  const camerasMaiores = divisao === 'cameras'
   // Só o mestre alterna para os mapas (material de preparo); o jogador sempre vê a mesa.
-  const vistaEfetiva = souMestre ? vista : 'mesa'
+  // Sem as barras não há por onde voltar de "Mapas", então vale a mesa.
+  const vistaEfetiva = souMestre && !semBarras ? vista : 'mesa'
 
   return (
     <div className="mundo-arquivo flex h-full flex-col">
@@ -280,6 +286,7 @@ function Mesa({ sala: salaInicial }: { sala: SalaDetalhe }) {
             </div>
             <div className="flex shrink-0 items-center gap-3">
               <IndicadorConexao />
+              <BotoesDivisao ativa={divisao} onEscolher={escolherDivisao} />
               <ControlesCamera video={video} />
               {sala.donoId === usuario.id && <BotaoConvite sala={sala} />}
               <span className="max-w-40 truncate text-sm text-grafite-300">{usuario.nome}</span>
@@ -291,10 +298,10 @@ function Mesa({ sala: salaInicial }: { sala: SalaDetalhe }) {
 
           <div className="flex min-h-0 flex-1">
             {/* Só o mestre tem mais de uma vista; pro jogador a pasta teria uma folha só. */}
-            {souMestre && (
+            {souMestre && !semBarras && (
               <PastaDeFolhas lado="esquerda" rotulo="Vistas da mesa" comoNavegacao folhas={VISTAS} ativa={vista} onEscolher={setVista} />
             )}
-            <div className="flex min-w-0 flex-1 flex-col">
+            <div className="@container flex min-w-0 flex-1 flex-col">
               <main className="flex min-h-0 flex-1 flex-col" aria-label={vistaEfetiva === 'mesa' ? 'Mapa da mesa' : 'Mapas'}>
                 {vistaEfetiva === 'mesa' ? (
                   <AreaMapa salaId={sala.id} sistema={sala.sistema} usuarioId={usuario.id} souMestre={souMestre} aoRegistrarCentro={registrarCentro} />
@@ -311,23 +318,28 @@ function Mesa({ sala: salaInicial }: { sala: SalaDetalhe }) {
               )}
               <AvisoCamera video={video} />
               {!reguaAberta && <ReguaRecolhida onAbrir={() => setReguaAberta(true)} />}
-              {/* Recolhida, a régua só some da vista: desmontar cortaria o áudio dos outros participantes. */}
-              <div style={{ height: alturaRegua }}
-                className={`relative shrink-0 items-center gap-3 border-t border-arquivo-700 bg-arquivo-950 px-3 ${reguaAberta ? 'flex' : 'hidden'}`}>
-                <AlcaRedimensionar eixo="y" rotulo="Altura do vídeo e turno" valor={alturaRegua} onMudar={setAlturaRegua} {...REGUA} />
+              {/* Recolhida ou em outra divisão, a régua só muda de classe: desmontar cortaria o áudio dos outros
+                  participantes. Câmeras maiores: fotos em grade e o turno embaixo. Nas outras, o turno
+                  desce para a segunda linha quando o centro é estreito (ver FaixaVideo). */}
+              <div className={`relative shrink-0 border-t border-arquivo-700 bg-arquivo-950 px-3 ${reguaAberta ? 'flex' : 'hidden'} ${
+                camerasMaiores ? 'h-[60%] flex-col gap-2 py-2' : 'min-h-24 items-center gap-x-3 gap-y-1 py-1.5 @max-[56.25rem]:flex-wrap'}`}>
                 {/* Aba sobre a borda, fora da linha: a régua não tem largura sobrando. */}
                 <button type="button" onClick={() => setReguaAberta(false)} aria-label="Recolher vídeo e turno" title="Recolher vídeo e turno"
                   className="absolute right-3 bottom-full z-30 flex h-5 w-9 items-center justify-center rounded-t-[3px] border border-b-0 border-arquivo-700 bg-arquivo-950 text-grafite-300 hover:text-kraft-300 focus-visible:outline-2 focus-visible:outline-kraft-400">
                   <Icone nome="recolher" className="h-3.5 w-3.5 rotate-90" />
                 </button>
-                <FaixaVideo sala={sala} usuario={usuario} video={video} alturaFoto={alturaRegua - 24} />
-                <BarraTurno salaId={sala.id} usuarioId={usuario.id} souMestre={souMestre} sistema={sala.sistema} />
+                <FaixaVideo sala={sala} usuario={usuario} video={video} grade={camerasMaiores} />
+                <div className={camerasMaiores ? 'flex shrink-0' : 'contents'}>
+                  <BarraTurno salaId={sala.id} usuarioId={usuario.id} souMestre={souMestre} sistema={sala.sistema} />
+                </div>
               </div>
             </div>
 
-            <PainelDireito sala={sala} usuario={usuario} souMestre={souMestre} aberto={painelAberto} aba={abaPainel}
-              onAbrir={abrirPainel} onRecolher={recolherPainel} visaoFicha={visaoFicha} onVisaoFicha={setVisaoFicha}
-              centroDoMapa={lerCentroDoMapa} />
+            {!semBarras && (
+              <PainelDireito sala={sala} usuario={usuario} souMestre={souMestre} aberto={painelAberto} largo={divisao === 'ficha'} aba={abaPainel}
+                onAbrir={abrirPainel} onRecolher={recolherPainel} visaoFicha={visaoFicha} onVisaoFicha={setVisaoFicha}
+                centroDoMapa={lerCentroDoMapa} />
+            )}
           </div>
         </div>
       </div>
