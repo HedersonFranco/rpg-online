@@ -27,6 +27,7 @@ function FormIniciarCombate({ salaId, onFechar }: { salaId: string; onFechar: ()
   const npcs = useRecurso<Npc[]>(`/salas/${salaId}/npcs`)
   const { emitir } = useSalaSocket()
   const [incluidos, setIncluidos] = useState<Record<string, boolean>>({})
+  const [quantidades, setQuantidades] = useState<Record<string, string>>({})
   const [iniciativas, setIniciativas] = useState<Record<string, string>>({})
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -40,6 +41,9 @@ function FormIniciarCombate({ salaId, onFechar }: { salaId: string; onFechar: ()
     ...(npcs.estado.tipo === 'ok' ? npcs.estado.dados.map((n): Linha => ({ chave: `N-${n.id}`, tipo: 'NPC', refId: n.id, nome: n.nome })) : []),
   ]
   const escolhidas = linhas.filter((l) => incluidos[l.chave])
+  // Só NPC repete (três zumbis = o mesmo NPC três vezes); quem numera é o servidor.
+  const quantidade = (l: Linha) => (l.tipo === 'NPC' ? Number(quantidades[l.chave] ?? 1) : 1)
+  const total = escolhidas.reduce((soma, l) => soma + quantidade(l), 0)
   const fichasEscolhidas = escolhidas.filter((l) => l.tipo === 'FICHA')
 
   async function rolarIniciativa() {
@@ -63,7 +67,8 @@ function FormIniciarCombate({ salaId, onFechar }: { salaId: string; onFechar: ()
     setEnviando(true)
     try {
       await emitir('turno:iniciar', {
-        participantes: escolhidas.map((l) => ({ tipo: l.tipo, refId: l.refId, iniciativa: Number(iniciativas[l.chave] ?? 0) })),
+        participantes: escolhidas.flatMap((l) =>
+          Array.from({ length: quantidade(l) }, () => ({ tipo: l.tipo, refId: l.refId, iniciativa: Number(iniciativas[l.chave]) }))),
       })
       onFechar()
     } catch (e) {
@@ -76,7 +81,7 @@ function FormIniciarCombate({ salaId, onFechar }: { salaId: string; onFechar: ()
     <Folha>
       <form onSubmit={iniciar} aria-labelledby="titulo-combate">
         <h2 id="titulo-combate" className={`text-3xl leading-none ${classeTituloArquivo}`}>Iniciar combate</h2>
-        <p className="mt-2 mb-5 text-sm text-tinta-700">Marque quem participa e informe a iniciativa (ou role a das fichas). Maior age primeiro.</p>
+        <p className="mt-2 mb-5 text-sm text-tinta-700">Marque quem participa e informe a iniciativa (ou role a das fichas). Maior age primeiro. NPC marcado ganha um campo de quantidade.</p>
 
         {carregando && <Carregando tom="papel" texto="Carregando participantes..." />}
         {erroCarga && <Alerta tom="papel" mensagem={erroCarga} />}
@@ -92,8 +97,15 @@ function FormIniciarCombate({ salaId, onFechar }: { salaId: string; onFechar: ()
               <label htmlFor={`inc-${l.chave}`} className="min-w-0 flex-1 truncate text-sm font-semibold">
                 {l.nome} <span className="font-normal text-tinta-700">{l.tipo === 'NPC' ? 'NPC' : 'Ficha'}</span>
               </label>
+              {l.tipo === 'NPC' && incluidos[l.chave] && (
+                <div className="w-16 shrink-0">
+                  <input type="number" min={1} max={20} required aria-label={`Quantidade de ${l.nome}`} title="Quantidade"
+                    value={quantidades[l.chave] ?? '1'} onChange={(e) => setQuantidades((s) => ({ ...s, [l.chave]: e.target.value }))}
+                    className={`${classeCampo} py-1`} />
+                </div>
+              )}
               <div className="w-20 shrink-0">
-                <input type="number" aria-label={`Iniciativa de ${l.nome}`} placeholder="Inic." disabled={!incluidos[l.chave]}
+                <input type="number" required aria-label={`Iniciativa de ${l.nome}`} placeholder="Inic." disabled={!incluidos[l.chave]}
                   value={iniciativas[l.chave] ?? ''} onChange={(e) => setIniciativas((s) => ({ ...s, [l.chave]: e.target.value }))}
                   className={`${classeCampo} py-1 disabled:opacity-40`} />
               </div>
@@ -113,7 +125,7 @@ function FormIniciarCombate({ salaId, onFechar }: { salaId: string; onFechar: ()
         <div className="mt-6 flex flex-wrap justify-end gap-2">
           <button type="button" onClick={onFechar} className={classeBotaoContorno}>Cancelar</button>
           <button type="submit" disabled={enviando || escolhidas.length === 0} className={classeBotaoTinta}>
-            Iniciar ({escolhidas.length})
+            Iniciar ({total})
           </button>
         </div>
       </form>

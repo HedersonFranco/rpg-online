@@ -3,14 +3,13 @@ import { useAtrasado } from '../../hooks/useAtrasado'
 import { useRecurso } from '../../hooks/useRecurso'
 import { useAoResincronizar, useEventoSocket } from '../../hooks/useSocket'
 import { api, BASE_URL, mensagemDeErro } from '../../services/api'
+import { prepararImagem } from '../../services/imagem'
 import type { Montaria } from '../../services/tipos'
 import { Alerta, Carregando, Spinner } from '../ui/Feedback'
 import { Folha } from '../ui/arquivo'
 import { Icone } from '../ui/Icone'
 import { classeBotaoIconeArquivo, classeBotaoTinta, classeCampo, classeRotulo, classeTituloArquivo, condensado } from '../ui/estilosArquivo'
 import { useConfirmar } from '../ui/confirmacaoContext'
-
-const LIMITE_MB = 2
 
 // Montarias da mesa (carro, cavalo, skate...): qualquer membro salva e põe no mapa, onde ficam sempre por
 // baixo dos outros tokens. Apaga quem salvou ou o mestre. `centroDoMapa` = ponto livre no centro da vista.
@@ -121,13 +120,6 @@ function FormMontaria({ salaId, onSalva }: { salaId: string; onSalva: (montaria:
 
   function escolherArquivo(escolhido: File | null) {
     setErro(null)
-    // Checagem antecipada só pra não esperar um upload que vai ser recusado; o servidor valida de novo.
-    if (escolhido && escolhido.size > LIMITE_MB * 1024 * 1024) {
-      setErro(`Essa imagem tem ${(escolhido.size / 1024 / 1024).toFixed(1)}MB — o limite para montarias é ${LIMITE_MB}MB.`)
-      setArquivo(null)
-      if (entradaArquivo.current) entradaArquivo.current.value = ''
-      return
-    }
     setArquivo(escolhido)
     if (escolhido && !nome) setNome(escolhido.name.replace(/\.[^.]+$/, '').slice(0, 60))
   }
@@ -140,7 +132,7 @@ function FormMontaria({ salaId, onSalva }: { salaId: string; onSalva: (montaria:
     try {
       const formulario = new FormData()
       formulario.append('nome', nome.trim())
-      formulario.append('imagem', arquivo)
+      formulario.append('imagem', await prepararImagem(arquivo))
       onSalva(await api<Montaria>(`/salas/${salaId}/montarias`, { method: 'POST', body: formulario }))
       setNome('')
       setArquivo(null)
@@ -156,7 +148,7 @@ function FormMontaria({ salaId, onSalva }: { salaId: string; onSalva: (montaria:
     <Folha>
       <form onSubmit={salvar} className="space-y-3">
         <div>
-          <label htmlFor="montaria-arquivo" className={classeRotulo}>Imagem (PNG, JPG ou WebP, até {LIMITE_MB}MB)</label>
+          <label htmlFor="montaria-arquivo" className={classeRotulo}>Imagem (PNG, JPG ou WebP)</label>
           <input id="montaria-arquivo" ref={entradaArquivo} type="file" accept="image/png,image/jpeg,image/webp" required
             onChange={(e) => escolherArquivo(e.target.files?.[0] ?? null)} disabled={enviando}
             className="block w-full text-sm text-tinta-900 file:mr-3 file:min-h-10 file:rounded-sm file:border-2 file:border-tinta-900 file:bg-transparent file:px-3 file:text-xs file:font-bold file:tracking-[0.1em] file:text-tinta-900 file:uppercase hover:file:bg-tinta-900/10 file:[font-stretch:72%]" />

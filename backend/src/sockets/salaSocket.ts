@@ -134,7 +134,8 @@ export function registrarEventosDaSala(socket: Socket) {
   // O servidor rola (ninguém escolhe o próprio resultado). Não persiste — só a última rolagem aberta fica em
   // memória. `origem` diz o que foi rolado quando vem da ficha (ver daFicha). Rolagem do mestre é segredo: só
   // os mestres recebem o resultado e, com `avisar`, os jogadores recebem uma frase sem o número.
-  // `aberta` = vai para todos mesmo vindo do mestre (a Iniciativa das fichas dos jogadores).
+  // `aberta` = vai para todos mesmo vindo do mestre: a Iniciativa das fichas dos jogadores e, na quinta edição, a
+  // morte e o dado de vida (mudam a ficha, que a mesa toda vê).
   async function publicarRolagem(
     salaId: string,
     rolarAgora: () => ResultadoRolagemBase,
@@ -200,7 +201,8 @@ export function registrarEventosDaSala(socket: Socket) {
     const salaId = salaAtual()
     if (mesaDnd()) {
       const { resultado, origem } = await rolarDaFicha(salaId, usuarioId, dados)
-      return { rolagem: await publicarRolagem(salaId, () => resultado, { origem, avisar: dados.avisar === true }) }
+      const aberta = dados.tipo === 'morte' || dados.tipo === 'dadoVida'
+      return { rolagem: await publicarRolagem(salaId, () => resultado, { origem, avisar: dados.avisar === true, aberta }) }
     }
     if (dados.tipo === 'ataque' || dados.tipo === 'dano' || dados.tipo === 'critico') return { rolagem: await rolarArma(salaId, dados) }
     const { pedido, fichaNome } = await montarTesteDaFicha(salaId, usuarioId, dados)

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { useRecurso } from '../../hooks/useRecurso'
 import { useAoResincronizar, useEventoSocket, useSalaSocket } from '../../hooks/useSocket'
 import { api, BASE_URL, mensagemDeErro } from '../../services/api'
@@ -6,7 +6,7 @@ import type { EstadoMapa, Ficha, Sistema, Token } from '../../services/tipos'
 import { Alerta, Carregando } from '../ui/Feedback'
 import { Icone, type NomeIcone } from '../ui/Icone'
 import { AdicionarToken } from './AdicionarToken'
-import { TAMANHO_MONTARIA, TokenNoMapa } from './TokenNoMapa'
+import { ID_INSTRUCAO_TOKEN, TAMANHO_MONTARIA, TokenNoMapa } from './TokenNoMapa'
 import { nomeDoToken, tipoDoToken } from './token'
 import { useViewport } from './useViewport'
 import { useConfirmar } from '../ui/confirmacaoContext'
@@ -17,8 +17,7 @@ import { condensado } from '../ui/estilosArquivo'
 type Ferramenta = 'selecionar' | 'mover'
 type Arraste = {
   tokenId: string
-  pointerId: number
-  inicio: { x: number; y: number }
+  quem: number | string // o id do ponteiro ou, pelo teclado, a última seta apertada
   origem: { x: number; y: number }
   atual: { x: number; y: number }
   ultimoEnvio: number
@@ -34,6 +33,12 @@ type Redimensiona = {
 }
 
 const INTERVALO_ENVIO_MS = 33 // ~30 atualizações/s durante o arrasto
+// Setas do teclado, em pixels de tela: o passo parece o mesmo em qualquer zoom.
+const PASSO_SETA = 10
+const PASSO_SETA_SHIFT = 50
+const SETAS: Record<string, { x: number; y: number }> = {
+  ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 }, ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 },
+}
 // Mesmos limites do servidor (mapa.service.ts, escalaValida).
 const ESCALA_MINIMA = 0.25
 const ESCALA_MAXIMA = 10
@@ -71,6 +76,7 @@ export function AreaMapa({ salaId, sistema, usuarioId, souMestre, aoRegistrarCen
   const [tamanho, setTamanho] = useState<{ largura: number; altura: number } | null>(null)
   const [arrastandoId, setArrastandoId] = useState<string | null>(null)
   const arraste = useRef<Arraste | null>(null)
+  const inicioDoPonteiro = useRef({ x: 0, y: 0 })
   const redimensiona = useRef<Redimensiona | null>(null)
 
   const moverLocal = (tokenId: string, x: number, y: number) =>
@@ -81,6 +87,8 @@ export function AreaMapa({ salaId, sistema, usuarioId, souMestre, aoRegistrarCen
   useAoResincronizar(revalidar)
   useEventoSocket<EstadoMapa>('mapa:ativo', (novo) => {
     atualizar(() => novo)
+    // O token some sem onKeyUp nem onBlur: sem isto, o movimento pela metade voltaria com o mapa.
+    if (typeof arraste.current?.quem === 'string') arraste.current = null
     setSelecionado(null)
     setTamanho(null)
   })
@@ -118,31 +126,27 @@ export function AreaMapa({ salaId, sistema, usuarioId, souMestre, aoRegistrarCen
   const podeMover = (token: Token) => souMestre || token.ficha?.usuario_id === usuarioId || !!token.montaria
 
   function aoPressionarToken(e: PointerEvent<HTMLElement>, token: Token) {
+    aoPerderFoco() // uma seta ainda apertada: grava antes que o ponteiro tome o lugar dela
     if (ferramenta === 'mover') return // deixa o evento subir: arrastar o mapa por cima do token
     e.stopPropagation()
     setSelecionado(token.id)
     if (!podeMover(token)) return
     e.currentTarget.setPointerCapture(e.pointerId)
-    arraste.current = {
-      tokenId: token.id,
-      pointerId: e.pointerId,
-      inicio: relativo(e.clientX, e.clientY),
-      origem: { x: token.x, y: token.y },
-      atual: { x: token.x, y: token.y },
-      ultimoEnvio: 0,
-    }
-    setArrastandoId(token.id)
+    inicioDoPonteiro.current = relativo(e.clientX, e.clientY)
+    comecarArraste(token, e.pointerId)
   }
 
-  function aoMoverToken(e: PointerEvent<HTMLElement>) {
+  function comecarArraste(token: Token, quem: Arraste['quem']) {
+    const posicao = { x: token.x, y: token.y }
+    setArrastandoId(token.id)
+    arraste.current = { tokenId: token.id, quem, origem: posicao, atual: posicao, ultimoEnvio: 0 }
+  }
+
+  function levarPara(x: number, y: number, agora: number) {
     const a = arraste.current
-    if (!a || a.pointerId !== e.pointerId) return
-    const p = relativo(e.clientX, e.clientY)
-    const x = a.origem.x + (p.x - a.inicio.x) / visao.escala
-    const y = a.origem.y + (p.y - a.inicio.y) / visao.escala
+    if (!a) return
     a.atual = { x, y }
     moverLocal(a.tokenId, x, y)
-    const agora = performance.now()
     if (agora - a.ultimoEnvio >= INTERVALO_ENVIO_MS) {
       a.ultimoEnvio = agora
       // volatile: posição intermediária pode ser descartada se a rede engasgar; a final não.
@@ -150,9 +154,8 @@ export function AreaMapa({ salaId, sistema, usuarioId, souMestre, aoRegistrarCen
     }
   }
 
-  function aoSoltarToken(e: PointerEvent<HTMLElement>) {
-    const a = arraste.current
-    if (!a || a.pointerId !== e.pointerId) return
+  // Fim do movimento, do ponteiro ou do teclado: uma gravação só.
+  function gravarArraste(a: Arraste) {
     arraste.current = null
     setArrastandoId(null)
     if (a.atual.x === a.origem.x && a.atual.y === a.origem.y) return
@@ -160,6 +163,49 @@ export function AreaMapa({ salaId, sistema, usuarioId, souMestre, aoRegistrarCen
       setErro(mensagemDeErro(erroEnvio))
       moverLocal(a.tokenId, a.origem.x, a.origem.y)
     })
+  }
+
+  function aoMoverToken(e: PointerEvent<HTMLElement>) {
+    const a = arraste.current
+    if (!a || a.quem !== e.pointerId) return
+    const p = relativo(e.clientX, e.clientY)
+    const inicio = inicioDoPonteiro.current
+    levarPara(a.origem.x + (p.x - inicio.x) / visao.escala, a.origem.y + (p.y - inicio.y) / visao.escala, e.timeStamp)
+  }
+
+  function aoSoltarToken(e: PointerEvent<HTMLElement>) {
+    const a = arraste.current
+    if (a?.quem === e.pointerId) gravarArraste(a)
+  }
+
+  // Enter e Espaço chegam como clique com detail 0. O clique do mouse fica de fora: ele também vem depois de
+  // arrastar o mapa por cima do token, e a seleção do ponteiro já é feita em aoPressionarToken.
+  function aoClicarToken(e: MouseEvent<HTMLElement>, token: Token) {
+    if (e.detail === 0) setSelecionado((atual) => (atual === token.id ? null : token.id))
+  }
+
+  function aoTeclarToken(e: KeyboardEvent<HTMLElement>, token: Token) {
+    const direcao = SETAS[e.key]
+    if (!direcao || e.ctrlKey || e.altKey || e.metaKey || !podeMover(token)) return
+    e.preventDefault()
+    const a = arraste.current
+    if (typeof a?.quem === 'number') return // o ponteiro está arrastando
+    const de = a?.tokenId === token.id ? a.atual : token
+    if (a?.tokenId === token.id) a.quem = e.key
+    else comecarArraste(token, e.key)
+    const passo = (e.shiftKey ? PASSO_SETA_SHIFT : PASSO_SETA) / visao.escala
+    levarPara(de.x + direcao.x * passo, de.y + direcao.y * passo, e.timeStamp)
+  }
+
+  // Só a última seta apertada repete: soltar outra, no meio de uma diagonal, não encerra o movimento.
+  function aoSoltarTecla(e: KeyboardEvent<HTMLElement>) {
+    const a = arraste.current
+    if (a?.quem === e.key) gravarArraste(a)
+  }
+
+  function aoPerderFoco() {
+    const a = arraste.current
+    if (typeof a?.quem === 'string') gravarArraste(a)
   }
 
   // Tamanho da montaria: grava (final) e, se o servidor recusar, volta ao que era.
@@ -214,6 +260,7 @@ export function AreaMapa({ salaId, sistema, usuarioId, souMestre, aoRegistrarCen
     try {
       await api(`/tokens/${token.id}`, { method: 'DELETE' })
       setSelecionado(null)
+      container.current?.focus() // o botão clicado sai da tela: sem isto, o teclado voltaria ao começo da página
     } catch (e) {
       setErro(mensagemDeErro(e))
     }
@@ -255,6 +302,7 @@ export function AreaMapa({ salaId, sistema, usuarioId, souMestre, aoRegistrarCen
   return (
     <section
       ref={container}
+      tabIndex={-1}
       aria-label="Mapa"
       className={`relative flex-1 touch-none overflow-hidden bg-arquivo-950 select-none ${ferramenta === 'mover' ? 'cursor-move' : ''}`}
       // Tampo da mesa: pontos de grade discretos, como papel quadriculado no escuro.
@@ -279,6 +327,7 @@ export function AreaMapa({ salaId, sistema, usuarioId, souMestre, aoRegistrarCen
             className="pointer-events-none block max-w-none shadow-[0_18px_40px_-18px_rgb(0_0_0/0.95)]"
             style={{ width: tamanho ? tamanho.largura * visao.escala : undefined }}
           />
+          <p id={ID_INSTRUCAO_TOKEN} hidden>Enter seleciona. As setas movem o token; com Shift, o passo é maior.</p>
           {emCamadas.map((token) => (
             <TokenNoMapa
               key={token.id}
@@ -290,6 +339,10 @@ export function AreaMapa({ salaId, sistema, usuarioId, souMestre, aoRegistrarCen
               onPointerDown={(e) => aoPressionarToken(e, token)}
               onPointerMove={aoMoverToken}
               onPointerUp={aoSoltarToken}
+              onClick={(e) => aoClicarToken(e, token)}
+              onKeyDown={(e) => aoTeclarToken(e, token)}
+              onKeyUp={aoSoltarTecla}
+              onBlur={aoPerderFoco}
               onAlcaPointerDown={token.montaria ? (e) => aoPressionarAlca(e, token) : undefined}
               onAlcaPointerMove={aoMoverAlca}
               onAlcaPointerUp={aoSoltarAlca}
