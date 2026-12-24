@@ -23,6 +23,13 @@ Escolhida via `/impeccable shape` para tirar o frontend do visual genérico (zin
 - **Migração completa (29/09/2026):** o produto inteiro usa o mundo — entrada, apresentação (`/` para visitantes, `/sobre`) e a mesa (moldura, ficha, mapa, chat, NPCs). Peças em `components/ui/arquivo.tsx` + `estilosArquivo.ts`; o legado zinc/violeta (`ui/estilos.ts`) foi apagado.
 - `GET /salas` passou a devolver `papel` (o do próprio usuário em cada sala) para o carimbo.
 
+## Tema de fantasia — mesas da quinta edição (22/12/2026)
+
+- A classe `.mundo-fantasia` (`index.css`), na raiz da mesa `DND_2024` e nas capas dessas mesas na lista, só troca o **valor** das variáveis de cor e fonte. Componente compartilhado não ganha condição por sistema para cor ou fonte: use as classes de sempre. Detalhe em `DESIGN.md`, "Tema de fantasia".
+- Diálogo ou popover novo fica dentro da árvore da mesa (sem portal para o `body`), senão perde o tema.
+- Peças em `ui/fantasia.tsx`: `Joia` (espaço de magia), `Tocha` (sucesso contra a morte), `Lacre` (falha), `RosaDosVentos` (mapa vazio), `Capa` (lista).
+- **Ficha** em `components/FichaDnd` (`PainelFicha` desvia para ela pelo sistema da mesa). A barra "Próximo d20" vale para uma rolagem e desmarca sozinha; usa `-top-4` para descontar o `p-4` do painel em `Sala.tsx`. `Botao` usa `aria-disabled`, não `disabled`, para não perder o foco.
+
 ## Layout da tela de mesa
 
 Referência visual: `preview.webp` (no Project do Claude). Estrutura-alvo:
@@ -79,6 +86,7 @@ frontend/
     │   └── Convite/        ← /convite/:token (link de convite)
     ├── components/
     │   ├── FichaOrdemParanormal/
+    │   ├── FichaDnd/       ← ficha da quinta edição
     │   ├── MapaToken/      ← AreaMapa, useViewport (zoom/pan), TokenNoMapa, AdicionarToken, GerenciarMapas
     │   ├── Montaria/       ← PainelMontarias (aba Montarias)
     │   ├── Video/          ← FaixaVideo

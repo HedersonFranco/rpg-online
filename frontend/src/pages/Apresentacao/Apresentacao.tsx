@@ -16,6 +16,7 @@ import {
 // desenhada para a demonstração (docs/demo) — a Licença da Comunidade proíbe arte e nomes do cânone.
 
 const AVISO_LICENCA = 'Este é um conteúdo não oficial, publicado sob a Licença da Comunidade de Ordem Paranormal'
+const ATRIBUICAO_SRD = 'This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.'
 
 const ETAPAS: { numero: string; carimbo: string; titulo: string; texto: string; imagem: string; alt: string; largura: number; altura: number }[] = [
   {
@@ -265,6 +266,8 @@ export function Apresentacao() {
             <p className="text-grafite-100">{AVISO_LICENCA}.</p>
             <p>Projeto de fã, sem vínculo com a Jambô Editora nem com os criadores de Ordem Paranormal.</p>
             <p>© 2026 Hederson Franco. Código fechado — todos os direitos reservados.</p>
+            {/* Texto literal exigido pela licença do SRD: não traduzir nem encurtar (docs/DND.md). */}
+            <p lang="en" className="text-xs break-words">{ATRIBUICAO_SRD}</p>
           </div>
           <SeloLicenca className="w-24 shrink-0" />
         </div>

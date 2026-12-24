@@ -3,7 +3,7 @@ import { BASE_URL } from '../../services/api'
 import type { Token } from '../../services/tipos'
 import { nomeDoToken, tipoDoToken } from './token'
 
-// Borda pelo tipo: agente (papel), NPC (carimbo — classificação de ameaça), objeto (grafite).
+// Borda pelo tipo: ficha (papel), NPC (carimbo — classificação de ameaça), objeto (grafite).
 // Montaria não tem círculo nem borda: é a própria imagem (ver TokenMontaria).
 const BORDA = { Ficha: 'border-papel-50', NPC: 'border-carimbo-300', Montaria: 'border-kraft-400', Objeto: 'border-grafite-400' } as const
 const TAMANHO_TOKEN = 56

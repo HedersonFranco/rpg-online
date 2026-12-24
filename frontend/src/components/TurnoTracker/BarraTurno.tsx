@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useSalaSocket } from '../../hooks/useSocket'
 import { mensagemDeErro } from '../../services/api'
+import type { Sistema } from '../../services/tipos'
 import { Carimbo } from '../ui/arquivo'
 import { useConfirmar } from '../ui/confirmacaoContext'
 import { Icone } from '../ui/Icone'
@@ -9,7 +10,7 @@ import { ModalIniciarCombate } from './ModalIniciarCombate'
 import { PainelRolagem } from './PainelRolagem'
 
 // A metade direita da régua inferior: de quem é a vez, a fila e a rolagem.
-export function BarraTurno({ salaId, usuarioId, souMestre }: { salaId: string; usuarioId: string; souMestre: boolean }) {
+export function BarraTurno({ salaId, usuarioId, souMestre, sistema }: { salaId: string; usuarioId: string; souMestre: boolean; sistema: Sistema }) {
   const { combate, emitir } = useSalaSocket()
   const confirmar = useConfirmar()
   const [modalAberto, setModalAberto] = useState(false)
@@ -95,7 +96,7 @@ export function BarraTurno({ salaId, usuarioId, souMestre }: { salaId: string; u
         <button type="button" onClick={() => setRolagemAberta((a) => !a)} aria-expanded={rolagemAberta} title="Rolagem" className={classeBotaoArquivo}>
           <Icone nome="dados" className="h-4 w-4" /> <span className={combate ? '@max-[45rem]:sr-only' : ''}>Rolagem</span>
         </button>
-        {rolagemAberta && <PainelRolagem souMestre={souMestre} onFechar={() => setRolagemAberta(false)} />}
+        {rolagemAberta && <PainelRolagem souMestre={souMestre} sistema={sistema} onFechar={() => setRolagemAberta(false)} />}
       </div>
       <ModalIniciarCombate salaId={salaId} aberto={modalAberto} onFechar={() => setModalAberto(false)} />
     </section>

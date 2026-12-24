@@ -493,6 +493,18 @@ A identificação do produto: etiqueta papel-100 com fibra, caixa alta condensad
 ### Navigation
 Nas telas de entrada, só o header da lista (placa, nome, Sair) e os links entre login e cadastro. Na mesa, o header leva "← Mesas", a etiqueta com o nome da mesa, o sistema em label grafite-300, a conexão, o convite (só o dono), o nome e Sair; as vistas do mestre (Mesa, Mapas) ficam na pasta de folhas esquerda; o painel direito tem Ficha, Chat e, só para o mestre, NPCs. Na apresentação, header fixo com a placa, "Como funciona" e Entrar. Links sobre papel: tinta-900 em negrito com sublinhado de 2px; sobre o arquivo: kraft-300 com sublinhado kraft-600.
 
+## Tema de fantasia (mesas da quinta edição)
+
+**Mesa de taverna à noite**, mais quieta que o Dossiê. Vale só dentro de `.mundo-fantasia` (`index.css`): a raiz da mesa quando `sala.sistema` é `DND_2024` (por fora do `ConfirmacaoProvider`, para o diálogo herdar) e as capas dessas mesas na lista. Login, apresentação e mesas de Ordem não mudam.
+
+- **Só os valores mudam.** A classe redefine as mesmas variáveis; componente compartilhado não ganha classe nem condição. Leia os nomes assim: arquivo = madeira e pedra, kraft = latão gasto, papel = pergaminho, tinta = sépia, carimbo = cera. As regras de papel de cada cor (tinta age, carimbo é estado) continuam.
+- **Tipografia.** Faustina (`font-titulo`) em `h1`–`h3` e `h4` de `text-xl`, em caixa mista, e nos valores (`font-datilo`); Alegreya Sans no resto. As duas com algarismos alinhados e de mesma largura. A Alegreya serifada ficou de fora: o "1" dela parece "I" em "1d8". `text-xs` e `text-sm` sobem para 13px e 15px porque a Alegreya Sans é miúda. Título em `<p>` não pega a serifa sozinho: use `h2`/`h3` ou `font-titulo`.
+- **Cores próprias.** `joia-300/600/900` (esmeralda; 900 é o pano da capa) e `chama-400/600` (fogo). Só nas peças abaixo, nunca em ação, foco ou aba.
+- **Contraste.** Todo par de cores com 4,5:1 ou mais no Dossiê também passa aqui. Os mais justos: tinta-900 sobre kraft-600 (≥ 4,8:1) e papel-50 sobre kraft-700 (≥ 5,2:1).
+- **Peças** (`ui/fantasia.tsx`): `Joia` (cheia = pedra lapidada; vazia = engaste tracejado), `Tocha` (acesa = chama; apagada = cabo e fumaça), `RosaDosVentos` (mapa vazio e enfeite da capa), `Lacre` (estado sem espaço para texto) e `Capa` (o livro da mesa na lista, do tamanho da pasta). A forma muda junto com a cor. Sem `rotulo`, a peça é decorativa e o estado tem de estar escrito ao lado.
+- **Carimbo vira lacre** pelo CSS: cera chapada, borda irregular, sulco por dentro. Mesmo componente, mesmo uso só para estado.
+- **Não usar:** fonte gótica, pergaminho rasgado, dourado brilhante, gradiente, textura além da fibra que já existe.
+
 ## Do's and Don'ts
 
 ### Do:
