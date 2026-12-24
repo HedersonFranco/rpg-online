@@ -15,10 +15,10 @@ export function emitirParaSala(salaId: string, evento: string, dados: unknown) {
   servidor?.to(nomeSalaSocket(salaId)).emit(evento, dados)
 }
 
-// Tira um usuário da sala em tempo real (expulso ou banido): avisa as abas dele, remove-as da sala
+// Tira um usuário da sala em tempo real (expulso, banido ou saiu sozinho): avisa as abas dele, remove-as da sala
 // de socket e do vídeo, e reenvia a presença de vídeo para quem ficou. Sem isso, a aba aberta de
 // quem saiu continuaria recebendo e mandando eventos da mesa até recarregar.
-export async function expulsarDaSala(salaId: string, usuarioId: string, motivo: 'expulso' | 'banido') {
+export async function expulsarDaSala(salaId: string, usuarioId: string, motivo: 'expulso' | 'banido' | 'saiu') {
   if (!servidor) return
   const sala = nomeSalaSocket(salaId)
   const sockets = await servidor.in(sala).fetchSockets()

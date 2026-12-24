@@ -23,8 +23,8 @@ export type SalaResumo = {
   createdAt: string
 }
 
-// GET /salas traz também o papel de quem pediu em cada sala.
-export type SalaNaLista = SalaResumo & { papel: Papel | null }
+// GET /salas traz também o papel e o id de membro de quem pediu, e quantos participam (contando o dono).
+export type SalaNaLista = SalaResumo & { papel: Papel | null; membroId: string | null; participantes: number }
 
 export type SalaDetalhe = SalaResumo & {
   conviteToken: string | null
