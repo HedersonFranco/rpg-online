@@ -143,7 +143,7 @@ com 6 contas numa mesma mesa (1 mestre + 5 jogadores). Navegador: Microsoft Edge
 | RNF14 | Estados de erro e de carregamento | Nenhuma tela branca; carregamento após 300 ms | Verificado nas Etapas 8–11; erro geral capturado (`ErrorBoundary`) | ✅ |
 | RNF15 | Confirmação em ação destrutiva | Toda ação destrutiva confirma | Apagar conta, apagar mesa, sair da mesa, expulsar, banir, remover mapa/token/NPC, apagar agente, apagar entrada da ficha, encerrar combate | ✅ |
 | RNF16 | Texto do usuário seguro (XSS) | Todo texto sanitizado | Nenhum HTML cru no frontend (React escapa); chat com `<b>` aparece como texto | ✅ |
-| RNF17 | Acessibilidade | WCAG AA como régua | Contraste AA, foco visível, abas por teclado, diálogos com foco preso, texto ≥ 12 px | 🔄 Sem auditoria formal com leitor de tela |
+| RNF17 | Acessibilidade | WCAG AA como régua | Contraste AA, foco visível, abas por teclado, diálogos com foco preso, texto ≥ 12 px. Auditada em 27/12/2026 no Edge, nas nove telas (axe, só teclado, zoom de 200%, cores forçadas); achados corrigidos. A mesa exige 1280 px (RS02) | 🔄 Falta a escuta com leitor de tela (Narrador) no fluxo principal; roteiro no [PR 14](https://github.com/HedersonFranco/rpg-online/pull/14) |
 | RNF18 | Fluxo principal sem erro no console | Login → mesa → ficha → combate → mapa | Zero erros no console no build de produção | ✅ |
 | RNF19 | Abuso no tempo real | Teto de eventos por conexão, sem atingir o uso normal | 60 eventos/s por conexão (12/11/2026): 150 mensagens de uma vez → 60 aceitas e 90 × 429; arrastar token no ritmo do cliente (~30/s) nunca bate no teto | ✅ |
 
