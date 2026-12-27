@@ -14,8 +14,11 @@ import {
 
 // Página de apresentação (pública). Imagens: capturas da própria mesa com dados inventados e a planta
 // desenhada para a demonstração (docs/demo) — a Licença da Comunidade proíbe arte e nomes do cânone.
+// capa.svg e masmorra.svg são desenhos próprios feitos por IA: a licença só aceita em produto gratuito e com o
+// aviso AVISO_IA junto ao selo. Antes de cobrar qualquer coisa, trocar as duas.
 
 const AVISO_LICENCA = 'Este é um conteúdo não oficial, publicado sob a Licença da Comunidade de Ordem Paranormal'
+const AVISO_IA = 'Contém material gerado por inteligência artificial'
 const ATRIBUICAO_SRD = 'This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.'
 
 const ETAPAS: { numero: string; carimbo: string; titulo: string; texto: string; imagem: string; alt: string; largura: number; altura: number }[] = [
@@ -23,7 +26,7 @@ const ETAPAS: { numero: string; carimbo: string; titulo: string; texto: string; 
     numero: '01',
     carimbo: 'Convite',
     titulo: 'O mestre manda o link',
-    texto: 'Crie a mesa, escolha a edição — Ordem Paranormal RPG ou RPG II (playtest) — e mande o convite. O link vale 7 dias, e quem clica já entra direto na mesa.',
+    texto: 'Crie a mesa, escolha o sistema — Ordem Paranormal RPG, RPG II (playtest) ou quinta edição (5E) — e mande o convite. O link vale 7 dias, e quem clica já entra direto na mesa.',
     imagem: '/apresentacao/etapa-convite.jpg',
     alt: 'Lista de mesas com a pasta "O Casarão da Rua Onze" e a folha "Entrar com convite" preenchida com o link',
     largura: 1040,
@@ -71,8 +74,8 @@ const PUBLICOS = [
     texto: 'Para a one-shot com gente nova: quem recebe o link entra, monta a ficha e joga, sem instalar nada.',
   },
   {
-    titulo: 'As duas edições',
-    texto: 'Cada mesa escolhe Ordem Paranormal RPG ou RPG II (playtest). A ficha de RPG II chega quando o playtest publicar a criação de personagem.',
+    titulo: 'Investigação ou fantasia',
+    texto: 'Cada mesa escolhe o sistema: Ordem Paranormal RPG, RPG II (playtest) ou quinta edição (5E). A ficha de RPG II chega quando o playtest publicar a criação de personagem.',
   },
 ]
 
@@ -148,19 +151,19 @@ export function Apresentacao() {
       </header>
 
       <main>
-        {/* Capa: a própria mesa em uso, escurecida à esquerda onde fica o texto. */}
+        {/* Capa: os dois mundos na mesma noite, escurecida à esquerda onde fica o texto. */}
         <section aria-labelledby="titulo-capa" className="relative isolate flex min-h-[92vh] items-end overflow-hidden pt-20 sm:items-center">
-          <img src="/apresentacao/mesa.jpg" alt="" width={1440} height={900} fetchPriority="high"
-            className="absolute inset-0 -z-10 h-full w-full object-cover object-[70%_30%]" />
-          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-arquivo-950/85 sm:bg-transparent sm:bg-[linear-gradient(90deg,var(--color-arquivo-950)_0%,rgb(14_15_16/0.95)_45%,rgb(14_15_16/0.6)_72%,rgb(14_15_16/0.4)_100%)]" />
-          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-[linear-gradient(0deg,var(--color-arquivo-900),transparent)]" />
+          <img src="/apresentacao/capa.svg" alt="" width={1600} height={1000} fetchPriority="high"
+            className="absolute inset-x-0 bottom-0 -z-10 h-[43%] w-full object-cover object-[78%_50%] sm:h-full sm:object-[74%_15%]" />
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,var(--color-arquivo-950)_57%,transparent_70%)] sm:bg-[linear-gradient(90deg,rgb(14_15_16/0.92)_0%,rgb(14_15_16/0.88)_38%,transparent_62%)]" />
+          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-1/6 bg-[linear-gradient(0deg,var(--color-arquivo-900),transparent)]" />
           <div className="mx-auto w-full max-w-6xl px-4 pb-14 sm:pb-0">
             <div className="max-w-xl">
               <h1 id="titulo-capa" className={`text-6xl leading-[0.9] text-grafite-100 sm:text-8xl ${classeTituloArquivo}`}>
                 A sessão inteira numa aba só.
               </h1>
               <p className="mt-6 max-w-md text-lg leading-relaxed text-grafite-300">
-                Vídeo, mapa com tokens, ficha calculada, chat, rolagem e turno: uma mesa virtual feita para Ordem Paranormal RPG.
+                Vídeo, mapa com tokens, ficha calculada, chat, rolagem e turno: uma mesa virtual para Ordem Paranormal RPG e para a quinta edição (5E).
               </p>
               <div className="mt-8">
                 <Chamadas logado={logado} tamanho="grande" />
@@ -168,6 +171,7 @@ export function Apresentacao() {
             </div>
             <div className="mt-16 sm:absolute sm:right-6 sm:bottom-8 sm:mt-0">
               <SeloLicenca className="w-[max(10vw,112px)]" />
+              <p className="mt-2 w-[max(10vw,112px)] text-xs text-grafite-300">{AVISO_IA}.</p>
             </div>
           </div>
         </section>
@@ -240,8 +244,10 @@ export function Apresentacao() {
           </ul>
         </Secao>
 
-        <section aria-labelledby="titulo-fim" className="mx-auto max-w-3xl px-4 pb-24">
-          <Folha className="p-8 sm:p-12">
+        <section aria-labelledby="titulo-fim" className="relative isolate overflow-hidden border-t border-arquivo-700 px-4 py-24 sm:py-40">
+          <img src="/apresentacao/masmorra.svg" alt="" width={1600} height={800} loading="lazy" decoding="async"
+            className="absolute inset-0 -z-10 h-full w-full object-cover opacity-60" />
+          <Folha className="mx-auto max-w-3xl p-8 sm:p-12">
             <h2 id="titulo-fim" className={`text-4xl leading-none sm:text-5xl ${classeTituloArquivo}`}>Monte a sua mesa</h2>
             <p className="mt-4 max-w-lg text-base leading-relaxed text-tinta-700">
               Crie a conta, abra uma mesa e mande o link para o seu grupo. A próxima sessão já pode ser aqui.
@@ -263,7 +269,7 @@ export function Apresentacao() {
       <footer className="border-t border-arquivo-700 bg-arquivo-950">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-2xl space-y-2 text-sm text-grafite-300">
-            <p className="text-grafite-100">{AVISO_LICENCA}.</p>
+            <p className="text-grafite-100">{AVISO_LICENCA}. {AVISO_IA}.</p>
             <p>Projeto de fã, sem vínculo com a Jambô Editora nem com os criadores de Ordem Paranormal.</p>
             <p>© 2026 Hederson Franco. Código fechado — todos os direitos reservados.</p>
             {/* Texto literal exigido pela licença do SRD: não traduzir nem encurtar (docs/DND.md). */}

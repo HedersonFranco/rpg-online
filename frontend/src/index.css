@@ -183,11 +183,11 @@
   --color-carimbo-300: #ec8a80;
   --color-carimbo-100: #f6dcd6;
 
-  /* Só do tema de fantasia: esmeralda das joias (e do pano da capa) e fogo das tochas. */
+  /* Só do tema de fantasia: esmeralda das joias, azul do pano da capa (900) e fogo das tochas. */
   --font-titulo: "Faustina", ui-serif, Georgia, serif;
   --color-joia-300: #9cc7b3;
   --color-joia-600: #1a5f4d;
-  --color-joia-900: #1e302a;
+  --color-joia-900: #1b2f57;
   --color-chama-400: #e39a52;
   --color-chama-600: #964313;
 }
@@ -264,9 +264,9 @@ body {
 }
 
 /*
- * Tema das mesas da quinta edição: mesa de taverna à noite. Só troca os valores das variáveis; os
- * componentes compartilhados não mudam de classe. Os nomes seguem os do Dossiê: arquivo = madeira e
- * pedra, kraft = latão gasto, papel = pergaminho, tinta = sépia, carimbo = cera.
+ * Tema das mesas da quinta edição: noite azul e ouro. Só troca os valores das variáveis; os
+ * componentes compartilhados não mudam de classe. Os nomes seguem os do Dossiê: arquivo = céu da
+ * noite, kraft = ouro, papel = pergaminho, tinta = sépia, carimbo = cera.
  * Fica fora de @layer para vencer as utilitárias nas poucas regras de forma abaixo.
  */
 .mundo-fantasia {
@@ -276,37 +276,37 @@ body {
   --text-xs: 0.8125rem;
   --text-sm: 0.9375rem;
 
-  --color-arquivo-950: #110e0c;
-  --color-arquivo-900: #1b1714;
-  --color-arquivo-850: #221d19;
-  --color-arquivo-800: #2b2520;
-  --color-arquivo-700: #3e352d;
-  --color-arquivo-600: #5a4e42;
+  --color-arquivo-950: #0e1a2e;
+  --color-arquivo-900: #14223c;
+  --color-arquivo-850: #1a2b4a;
+  --color-arquivo-800: #24385c;
+  --color-arquivo-700: #385079;
+  --color-arquivo-600: #5876a6;
 
-  --color-grafite-100: #ece4d4;
-  --color-grafite-300: #c2b6a1;
-  --color-grafite-400: #a0937e;
+  --color-grafite-100: #f5eedc;
+  --color-grafite-300: #cbd2df;
+  --color-grafite-400: #a5b3cb;
 
-  --color-kraft-300: #dbc99b;
-  --color-kraft-400: #c9b37d;
-  --color-kraft-500: #b8a06b;
-  --color-kraft-600: #998456;
-  --color-kraft-700: #715f3b;
+  --color-kraft-300: #f3d68c;
+  --color-kraft-400: #e8bf5f;
+  --color-kraft-500: #d9a941;
+  --color-kraft-600: #b98a2f;
+  --color-kraft-700: #7d5c1e;
 
-  --color-papel-50: #f4ecda;
-  --color-papel-100: #e9dec5;
-  --color-papel-200: #dacdae;
-  --color-papel-300: #c0af8a;
+  --color-papel-50: #fffaec;
+  --color-papel-100: #f6ebd0;
+  --color-papel-200: #e9d8b0;
+  --color-papel-300: #cdb684;
 
-  --color-tinta-900: #24170d;
-  --color-tinta-700: #432f1d;
-  --color-tinta-600: #57422c;
+  --color-tinta-900: #2a1a0f;
+  --color-tinta-700: #4a3320;
+  --color-tinta-600: #5d452e;
 
-  --color-carimbo-900: #641320;
-  --color-carimbo-800: #7a1a29;
-  --color-carimbo-600: #a32c3c;
-  --color-carimbo-300: #e79b99;
-  --color-carimbo-100: #f4dcd7;
+  --color-carimbo-900: #7a1228;
+  --color-carimbo-800: #951c35;
+  --color-carimbo-600: #c03350;
+  --color-carimbo-300: #f5a3a8;
+  --color-carimbo-100: #fde4e1;
 
   color: var(--color-grafite-100);
   font-family: var(--font-arquivo);

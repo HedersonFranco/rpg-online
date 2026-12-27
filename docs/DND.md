@@ -9,7 +9,7 @@ fechados. Este arquivo é o contrato entre motor, API e telas: mudou aqui, muda 
 - **Multiclasse desde a primeira versão**, até o nível total 20.
 - **Vida:** valor fixo por nível, calculado no servidor, mais `pv_ajuste` (talento, item ou quem rolou na mesa).
 - **Magias, características, talentos e itens:** o jogador digita os seus. Sem catálogo.
-- **Visual:** tema próprio e discreto de fantasia medieval, só nas mesas deste sistema. Ordem Paranormal, login e
+- **Visual:** tema próprio de fantasia medieval, azul-noite e ouro (27/12/2026), só nas mesas deste sistema. Ordem Paranormal, login e
   página inicial seguem no Dossiê de caso. A lista de mesas separa as mesas por sistema.
 - **Nome na tela:** "Quinta edição (5E 2024)". "Dungeons & Dragons" e "D&D" são marcas da Wizards; a licença do SRD
   cobre as regras, não a marca. Não usar marca, logo nem arte deles na interface.
