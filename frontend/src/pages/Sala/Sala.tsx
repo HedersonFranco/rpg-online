@@ -6,6 +6,7 @@ import { useVideoChamada } from '../../hooks/useVideoChamada'
 import { preferenciaBooleana, usePreferencia } from '../../hooks/usePreferencia'
 import { NOME_SISTEMA, type Membro, type SalaDetalhe, type Usuario } from '../../services/tipos'
 import { Alerta, Carregando } from '../../components/ui/Feedback'
+import { focarDepois } from '../../components/FichaDnd/comum'
 import { Abas, type Aba } from '../../components/ui/Abas'
 import { ConfirmacaoProvider } from '../../components/ui/ConfirmacaoProvider'
 import { PastaDeFolhas, type Folha } from '../../components/ui/PastaDeFolhas'
@@ -131,7 +132,7 @@ function PainelDireito({ sala, usuario, souMestre, aberto, largo, aba, onAbrir, 
     ),
   }))
   return (
-    <aside aria-label="Painel lateral" className={`relative flex shrink-0 flex-col border-l border-arquivo-700 bg-arquivo-850 ${largo ? 'w-[clamp(512px,40vw,640px)]' : 'w-[380px]'}`}>
+    <aside aria-label="Painel lateral" data-reserva={`folha-${abaAtiva.chave}`} className={`relative flex shrink-0 flex-col border-l border-arquivo-700 bg-arquivo-850 ${largo ? 'w-[clamp(512px,40vw,640px)]' : 'w-[380px]'}`}>
       <div className="@container flex shrink-0 items-end gap-1 border-b-2 border-kraft-500 px-2 pt-2">
         <button type="button" onClick={onRecolher} aria-label="Recolher painel" title="Recolher painel"
           className="mb-1 flex h-8 w-8 items-center justify-center rounded-[3px] text-grafite-300 hover:bg-arquivo-800 hover:text-kraft-300 focus-visible:outline-2 focus-visible:outline-kraft-400">
@@ -140,7 +141,8 @@ function PainelDireito({ sala, usuario, souMestre, aberto, largo, aba, onAbrir, 
         <Abas abas={abasComIcone} ativa={abaAtiva.chave} onTrocar={onAbrir} rotulo="Painel lateral" idBase="painel"
           classeAba={(ativa) => `group ${classeAbaPasta(ativa)}`} />
       </div>
-      <div role="tabpanel" id="painel-painel" aria-labelledby={`painel-aba-${abaAtiva.chave}`} className="min-h-0 flex-1 overflow-y-auto p-4">
+      <div role="tabpanel" id="painel-painel" aria-labelledby={`painel-aba-${abaAtiva.chave}`} data-reserva={`painel-aba-${abaAtiva.chave}`} className="min-h-0 flex-1 overflow-y-auto p-4">
+        <h2 className="sr-only">{abaAtiva.texto}</h2>
         {abaAtiva.chave === 'ficha' && <PainelFicha sala={sala} usuario={usuario} visao={visaoFicha} onVisao={onVisaoFicha} />}
         {abaAtiva.chave === 'chat' && <PainelChat salaId={sala.id} />}
         {abaAtiva.chave === 'montarias' && (
@@ -159,15 +161,27 @@ function ReguaRecolhida({ onAbrir }: { onAbrir: () => void }) {
   const ativo = combate?.ordem[combate.indiceAtivo]
   return (
     <div className="flex h-9 shrink-0 items-center gap-3 border-t border-arquivo-700 bg-arquivo-950 px-3">
-      <button type="button" onClick={onAbrir} className={`${classeBotaoIconeArquivo} h-7 w-auto gap-1.5 px-2 text-xs`}>
+      <button type="button" id="abrir-regua" onClick={onAbrir} className={`${classeBotaoIconeArquivo} h-7 w-auto gap-1.5 px-2 text-xs`}>
         <Icone nome="recolher" className="h-4 w-4 -rotate-90" /> Vídeo e turno
       </button>
       {combate && ativo && (
-        <p aria-live="polite" className="truncate text-xs text-grafite-100">
+        <p className="truncate text-xs text-grafite-100">
           Rodada {combate.rodada} · vez de <strong className="font-bold text-kraft-300">{ativo.nome}</strong>
         </p>
       )}
     </div>
+  )
+}
+
+// De quem é a vez, para o leitor de tela. Fica sempre na página: a régua pode estar recolhida, e uma região que nasce
+// junto com o combate não é anunciada.
+function AnuncioDoTurno({ usuarioId }: { usuarioId: string }) {
+  const { combate } = useSalaSocket()
+  const ativo = combate?.ordem[combate.indiceAtivo]
+  return (
+    <p role="status" className="sr-only">
+      {combate && ativo && `Rodada ${combate.rodada}, ${ativo.usuarioId === usuarioId ? 'sua vez' : 'vez'}: ${ativo.nome}`}
+    </p>
   )
 }
 
@@ -224,6 +238,7 @@ function Mesa({ sala: salaInicial }: { sala: SalaDetalhe }) {
     navigate('/salas', {
       replace: true,
       state: {
+        negado: motivo === 'banido' || motivo === 'expulso',
         aviso: motivo === 'apagada'
           ? `A mesa "${salaInicial.nome}" foi apagada${salaInicial.donoId === usuario.id ? '' : ' pelo dono'}.`
           : motivo === 'banido'
@@ -276,6 +291,7 @@ function Mesa({ sala: salaInicial }: { sala: SalaDetalhe }) {
         {/* relative + overflow-clip: nada aqui dentro cria sobra de rolagem (um rótulo sr-only do painel escapava
             para baixo da tela e a rodinha no fim da ficha arrastava a mesa inteira). clip, não hidden: nem foco rola. */}
         <div className="relative flex h-full min-w-[1280px] flex-col overflow-clip">
+          <AnuncioDoTurno usuarioId={usuario.id} />
           <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-arquivo-700 bg-arquivo-950 px-4">
             <div className="flex min-w-0 items-center gap-3">
               <Link to="/salas" className={`inline-flex shrink-0 items-center gap-1 text-sm ${classeLinkArquivo} no-underline`}>
@@ -304,7 +320,7 @@ function Mesa({ sala: salaInicial }: { sala: SalaDetalhe }) {
               <PastaDeFolhas lado="esquerda" rotulo="Vistas da mesa" comoNavegacao folhas={VISTAS} ativa={vista} onEscolher={setVista} />
             )}
             <div className="@container flex min-w-0 flex-1 flex-col">
-              <main className="flex min-h-0 flex-1 flex-col" aria-label={vistaEfetiva === 'mesa' ? 'Mapa da mesa' : 'Mapas'}>
+              <main data-reserva="folha-mapas" className="flex min-h-0 flex-1 flex-col" aria-label={vistaEfetiva === 'mesa' ? 'Mapa da mesa' : 'Mapas'}>
                 {vistaEfetiva === 'mesa' ? (
                   <AreaMapa salaId={sala.id} sistema={sala.sistema} usuarioId={usuario.id} souMestre={souMestre} aoRegistrarCentro={registrarCentro} />
                 ) : (
@@ -313,20 +329,20 @@ function Mesa({ sala: salaInicial }: { sala: SalaDetalhe }) {
               </main>
 
               {aviso && (
-                <div role="alert" className="flex items-center justify-between gap-3 border-t border-carimbo-300/50 bg-carimbo-800/25 px-4 py-2 text-sm text-carimbo-100">
+                <div role="alert" data-reserva="mapa" className="flex items-center justify-between gap-3 border-t border-carimbo-300/50 bg-carimbo-800/25 px-4 py-2 text-sm text-carimbo-100">
                   <span>{aviso}</span>
                   <button type="button" onClick={limparAviso} className={`${classeBotaoIconeArquivo} h-8 w-auto px-3 text-xs`}>Dispensar</button>
                 </div>
               )}
               <AvisoCamera video={video} />
-              {!reguaAberta && <ReguaRecolhida onAbrir={() => setReguaAberta(true)} />}
+              {!reguaAberta && <ReguaRecolhida onAbrir={() => focarDepois('recolher-regua', () => setReguaAberta(true))} />}
               {/* Recolhida ou em outra divisão, a régua só muda de classe: desmontar cortaria o áudio dos outros
                   participantes. Câmeras maiores: fotos em grade e o turno embaixo. Nas outras, o turno
                   desce para a segunda linha quando o centro é estreito (ver FaixaVideo). */}
               <div className={`relative shrink-0 border-t border-arquivo-700 bg-arquivo-950 px-3 ${reguaAberta ? 'flex' : 'hidden'} ${
                 camerasMaiores ? 'h-[60%] flex-col gap-2 py-2' : 'min-h-24 items-center gap-x-3 gap-y-1 py-1.5 @max-[56.25rem]:flex-wrap'}`}>
                 {/* Aba sobre a borda, fora da linha: a régua não tem largura sobrando. */}
-                <button type="button" onClick={() => setReguaAberta(false)} aria-label="Recolher vídeo e turno" title="Recolher vídeo e turno"
+                <button type="button" id="recolher-regua" onClick={() => focarDepois('abrir-regua', () => setReguaAberta(false))} aria-label="Recolher vídeo e turno" title="Recolher vídeo e turno"
                   className="absolute right-3 bottom-full z-30 flex h-5 w-9 items-center justify-center rounded-t-[3px] border border-b-0 border-arquivo-700 bg-arquivo-950 text-grafite-300 hover:text-kraft-300 focus-visible:outline-2 focus-visible:outline-kraft-400">
                   <Icone nome="recolher" className="h-3.5 w-3.5 rotate-90" />
                 </button>

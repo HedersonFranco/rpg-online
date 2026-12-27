@@ -16,9 +16,10 @@ export function PlacaGaveta() {
 }
 
 // Folha de papel onde se preenche algo.
-export function Folha({ children, className = '' }: { children: ReactNode; className?: string }) {
+// `reserva`: id de quem recebe o foco se o elemento focado aqui dentro sair da tela (services/foco.ts).
+export function Folha({ children, className = '', reserva }: { children: ReactNode; className?: string; reserva?: string }) {
   return (
-    <div className={`textura-fibra rounded-sm bg-papel-100 p-5 text-tinta-900 shadow-[0_10px_24px_-12px_rgb(0_0_0/0.8)] sm:p-6 ${className}`}>
+    <div data-reserva={reserva} className={`textura-fibra rounded-sm bg-papel-100 p-5 text-tinta-900 shadow-[0_10px_24px_-12px_rgb(0_0_0/0.8)] sm:p-6 ${className}`}>
       {children}
     </div>
   )

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useRolarTeste, type AlvoDnd } from '../../hooks/useRolarTeste'
 import type { TipoEntradaDnd, Vantagem } from '../../services/tipos'
-import { BilheteRolagem } from '../Chat/BilheteRolagem'
+import { AnuncioDaRolagem, BilheteRolagem } from '../Chat/BilheteRolagem'
 import { Abas, type Aba } from '../ui/Abas'
 import { Folha } from '../ui/arquivo'
 import { Alerta } from '../ui/Feedback'
@@ -63,7 +63,8 @@ export function VisaoFichaDnd({ ficha, podeEditar, onAtualizada }: PropsFicha) {
 
   return (
     // scroll-m: quem anda pelo teclado não para com o foco escondido atrás da barra de vantagem nem do bilhete.
-    <Folha className={`@container space-y-6 p-4! [&_:is(button,input,select,textarea,summary)]:scroll-mt-16 ${bilheteNoPe ? '[&_:is(button,input,select,textarea,summary)]:scroll-mb-32' : ''}`}>
+    <Folha reserva={`ficha-${ficha.id}-aba-${aba}`} className={`@container space-y-6 p-4! [&_:is(button,input,select,textarea,summary)]:scroll-mt-16 ${bilheteNoPe ? '[&_:is(button,input,select,textarea,summary)]:scroll-mb-32' : ''}`}>
+      <AnuncioDaRolagem rolagem={teste.ultima} />
       <div className="space-y-3">
         <div className="flex items-center gap-3">
           <FotoColada nome={ficha.nome} url={ficha.avatarUrl} caminho={`/fichas-dnd/${ficha.id}/avatar`} podeEditar={podeEditar}
@@ -141,7 +142,7 @@ export function VisaoFichaDnd({ ficha, podeEditar, onAtualizada }: PropsFicha) {
       )}
 
       {bilheteNoPe && (
-        <div className="sticky bottom-2 z-10" aria-live="polite">
+        <div className="sticky bottom-2 z-10">
           {teste.erro ? <Alerta tom="papel" mensagem={teste.erro} /> : teste.ultima && <BilheteRolagem rolagem={teste.ultima} onFechar={teste.dispensar} />}
         </div>
       )}

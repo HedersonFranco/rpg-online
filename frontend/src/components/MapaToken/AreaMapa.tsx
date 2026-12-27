@@ -44,11 +44,11 @@ const ESCALA_MINIMA = 0.25
 const ESCALA_MAXIMA = 10
 const limitarEscala = (valor: number) => Math.min(ESCALA_MAXIMA, Math.max(ESCALA_MINIMA, Math.round(valor * 100) / 100))
 
-function BotaoBarra({ icone, rotulo, onClick, ativo = false, desabilitado = false }: {
-  icone: NomeIcone; rotulo: string; onClick?: () => void; ativo?: boolean; desabilitado?: boolean
+function BotaoBarra({ id, icone, rotulo, onClick, ativo = false, desabilitado = false }: {
+  id?: string; icone: NomeIcone; rotulo: string; onClick?: () => void; ativo?: boolean; desabilitado?: boolean
 }) {
   return (
-    <button type="button" aria-label={rotulo} title={rotulo} aria-pressed={ativo} onClick={onClick} disabled={desabilitado}
+    <button type="button" id={id} aria-label={rotulo} title={rotulo} aria-pressed={ativo} onClick={onClick} disabled={desabilitado}
       className={`flex h-10 w-10 items-center justify-center rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kraft-300 disabled:cursor-not-allowed disabled:opacity-40 ${ativo ? 'bg-kraft-400 text-tinta-900' : 'text-grafite-100 hover:bg-arquivo-800 hover:text-kraft-300'}`}>
       <Icone nome={icone} />
     </button>
@@ -68,7 +68,7 @@ export function AreaMapa({ salaId, sistema, usuarioId, souMestre, aoRegistrarCen
   const { socket, emitir } = useSalaSocket()
   const confirmar = useConfirmar()
   const container = useRef<HTMLDivElement>(null)
-  const { visao, zoomNoCentro, ajustar, telaParaMapa, relativo, manipuladores } = useViewport(container)
+  const { visao, zoomNoCentro, ajustar, telaParaMapa, relativo, trazerParaDentro, manipuladores } = useViewport(container)
   const [ferramenta, setFerramenta] = useState<Ferramenta>('selecionar')
   const [selecionado, setSelecionado] = useState<string | null>(null)
   const [novoTokenEm, setNovoTokenEm] = useState<{ x: number; y: number } | null>(null)
@@ -200,7 +200,11 @@ export function AreaMapa({ salaId, sistema, usuarioId, souMestre, aoRegistrarCen
   // Só a última seta apertada repete: soltar outra, no meio de uma diagonal, não encerra o movimento.
   function aoSoltarTecla(e: KeyboardEvent<HTMLElement>) {
     const a = arraste.current
-    if (a?.quem === e.key) gravarArraste(a)
+    if (a?.quem !== e.key) return
+    gravarArraste(a)
+    // O token levado para fora da vista: o mapa vai atrás (direita e embaixo rolam; o resto, ver useViewport).
+    trazerParaDentro(e.currentTarget)
+    e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
 
   function aoPerderFoco() {
@@ -260,7 +264,6 @@ export function AreaMapa({ salaId, sistema, usuarioId, souMestre, aoRegistrarCen
     try {
       await api(`/tokens/${token.id}`, { method: 'DELETE' })
       setSelecionado(null)
-      container.current?.focus() // o botão clicado sai da tela: sem isto, o teclado voltaria ao começo da página
     } catch (e) {
       setErro(mensagemDeErro(e))
     }
@@ -302,6 +305,8 @@ export function AreaMapa({ salaId, sistema, usuarioId, souMestre, aoRegistrarCen
   return (
     <section
       ref={container}
+      id="mapa"
+      data-reserva="mapa"
       tabIndex={-1}
       aria-label="Mapa"
       className={`relative flex-1 touch-none overflow-hidden bg-arquivo-950 select-none ${ferramenta === 'mover' ? 'cursor-move' : ''}`}
@@ -342,6 +347,7 @@ export function AreaMapa({ salaId, sistema, usuarioId, souMestre, aoRegistrarCen
               onClick={(e) => aoClicarToken(e, token)}
               onKeyDown={(e) => aoTeclarToken(e, token)}
               onKeyUp={aoSoltarTecla}
+              onFocus={(e) => trazerParaDentro(e.currentTarget)}
               onBlur={aoPerderFoco}
               onAlcaPointerDown={token.montaria ? (e) => aoPressionarAlca(e, token) : undefined}
               onAlcaPointerMove={aoMoverAlca}
@@ -370,7 +376,7 @@ export function AreaMapa({ salaId, sistema, usuarioId, souMestre, aoRegistrarCen
       <div role="toolbar" aria-label="Ferramentas do mapa" aria-orientation="vertical" className="absolute top-3 left-3 flex flex-col gap-1 rounded-[4px] border border-arquivo-700 bg-arquivo-900/95 p-1 shadow-[0_8px_20px_-10px_rgb(0_0_0/0.9)]" {...pararPropagacao}>
         <BotaoBarra icone="cursor" rotulo="Selecionar e arrastar tokens" ativo={ferramenta === 'selecionar'} onClick={() => setFerramenta('selecionar')} />
         <BotaoBarra icone="mover" rotulo="Mover mapa" ativo={ferramenta === 'mover'} onClick={() => setFerramenta('mover')} />
-        {souMestre && <BotaoBarra icone="mais" rotulo="Adicionar token" onClick={alternarAdicionar} desabilitado={!mapa} ativo={novoTokenEm !== null} />}
+        {souMestre && <BotaoBarra id="adicionar-token" icone="mais" rotulo="Adicionar token" onClick={alternarAdicionar} desabilitado={!mapa} ativo={novoTokenEm !== null} />}
       </div>
 
       {novoTokenEm && mapa && (
@@ -424,7 +430,7 @@ export function AreaMapa({ salaId, sistema, usuarioId, souMestre, aoRegistrarCen
         <BotaoBarra icone="zoomMais" rotulo="Aumentar zoom" onClick={() => zoomNoCentro(1.25)} desabilitado={!mapa} />
         <BotaoBarra icone="ajustar" rotulo="Ajustar mapa à tela" onClick={() => tamanho && ajustar(tamanho.largura, tamanho.altura)} desabilitado={!tamanho} />
         <BotaoBarra icone="telaCheia" rotulo="Tela cheia" onClick={alternarTelaCheia} />
-        <span className="px-2 font-datilo text-sm text-grafite-300" aria-label="Nível de zoom">{Math.round(visao.escala * 100)}%</span>
+        <span className="px-2 font-datilo text-sm text-grafite-300"><span className="sr-only">Nível de zoom: </span>{Math.round(visao.escala * 100)}%</span>
       </div>
     </section>
   )

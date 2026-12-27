@@ -46,12 +46,12 @@ export function AdicionarToken({
   }
 
   return (
-    <div onPointerDown={(e) => e.stopPropagation()} className="absolute top-3 left-16 z-30 w-80">
+    <div data-reserva="adicionar-token" onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === 'Escape' && onFechar()} className="absolute top-3 left-16 z-30 w-80">
       <Folha className="p-4 sm:p-4">
         <form onSubmit={adicionar} aria-label="Adicionar token" className="space-y-4">
-          <div role="radiogroup" aria-label="Tipo de token" className="grid grid-cols-3 gap-1.5">
+          <div role="group" aria-label="Tipo de token" className="grid grid-cols-3 gap-1.5">
             {(['FICHA', 'NPC', 'OBJETO'] as const).map((t) => (
-              <button key={t} type="button" role="radio" aria-checked={tipo === t} onClick={() => { setTipo(t); setRefId('') }}
+              <button key={t} type="button" aria-pressed={tipo === t} onClick={() => { setTipo(t); setRefId('') }}
                 className={classeAbaFolha(tipo === t)}>
                 {t === 'FICHA' ? 'Ficha' : t === 'NPC' ? 'NPC' : 'Objeto'}
               </button>

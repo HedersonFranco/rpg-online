@@ -344,3 +344,16 @@ body {
   letter-spacing: 0.08em;
   mask-image: none;
 }
+
+/* Cores forçadas (alto contraste do Windows): o navegador troca todo fundo por uma cor só, e a aba ativa e o botão
+   ligado ficariam iguais aos outros. As cores são as de seleção que a pessoa escolheu no sistema. */
+@media (forced-colors: active) {
+  :is([aria-selected='true'], [aria-pressed='true'], [aria-current='page'] > span) {
+    forced-color-adjust: none;
+    background: Highlight !important;
+  }
+  :is([aria-selected='true'], [aria-pressed='true'], [aria-current='page'] > span),
+  :is([aria-selected='true'], [aria-pressed='true'], [aria-current='page'] > span) * {
+    color: HighlightText !important;
+  }
+}

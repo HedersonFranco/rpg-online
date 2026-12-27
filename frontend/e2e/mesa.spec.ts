@@ -67,7 +67,7 @@ test('mestre e jogador jogam uma mesa de Ordem Paranormal RPG', async ({ browser
   })
 
   await test.step('a Vida muda numa tela e aparece na outra', async () => {
-    await mestre.getByRole('button', { name: 'Acessar ficha de Lia Prado' }).click()
+    await mestre.getByRole('button', { name: /^Combatente.*Lia Prado/ }).click()
     // Combatente, NEX 5%, Vigor 1: 20 + 1.
     await expect(recursos(mestre).getByText('21/21')).toBeVisible()
     await jogador.getByRole('button', { name: 'Diminuir 5 de Vida' }).click()

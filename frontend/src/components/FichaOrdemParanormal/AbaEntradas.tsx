@@ -155,7 +155,7 @@ function FormEntrada({
     <form onSubmit={enviar} className="space-y-4 rounded-[2px] bg-papel-50 p-3 shadow-[0_1px_3px_rgb(0_0_0/0.25)]">
       <div>
         <label htmlFor={id('nome')} className={classeRotulo}>Nome</label>
-        <input id={id('nome')} required maxLength={100} value={r.nome} onChange={campo('nome')} disabled={enviando} className={classeCampo} />
+        <input id={id('nome')} autoFocus required maxLength={100} value={r.nome} onChange={campo('nome')} disabled={enviando} className={classeCampo} />
       </div>
 
       {tipo === 'RITUAL' && (
@@ -406,7 +406,7 @@ function ResultadoDaArma({ resultado }: { resultado: ResultadoNaArma }) {
   const chave = resultado.rolagem?.id ?? resultado.erro
   useEffect(() => { ref.current?.scrollIntoView({ block: 'nearest' }) }, [chave])
   return (
-    <div ref={ref} className="mt-2" aria-live="polite">
+    <div ref={ref} className="mt-2">
       {resultado.erro ? <Alerta tom="papel" mensagem={resultado.erro} /> : resultado.rolagem && <BilheteRolagem rolagem={resultado.rolagem} onFechar={resultado.dispensar} />}
     </div>
   )
@@ -422,9 +422,9 @@ function BotoesArma({ entrada, onRolar, rolando }: {
   const { quantidade, modificador, modo } = arma.ataque
   const ataque = `${quantidade}d20${modificador > 0 ? `+${modificador}` : modificador < 0 ? modificador : ''}`
   const botoes = [
-    { tipo: 'ataque', valor: ataque, nome: 'Ataque', leitor: `Rolar ataque com ${entrada.nome} (${arma.pericia}, ${ataque}${modo === 'menor' ? ', fica com o pior' : ''})` },
-    { tipo: 'dano', valor: arma.dano, nome: 'Dano', leitor: `Rolar dano de ${entrada.nome} (${arma.dano})` },
-    { tipo: 'critico', valor: arma.critico, nome: 'Crítico', leitor: `Rolar dano crítico de ${entrada.nome} (${arma.danoCritico})` },
+    { tipo: 'ataque', valor: ataque, nome: 'Ataque', leitor: `Rolar ${ataque} Ataque: ${entrada.nome}, ${arma.pericia}${modo === 'menor' ? ', fica com o pior' : ''}` },
+    { tipo: 'dano', valor: arma.dano, nome: 'Dano', leitor: `Rolar ${arma.dano} Dano: ${entrada.nome}` },
+    { tipo: 'critico', valor: arma.critico, nome: 'Crítico', leitor: `Rolar ${arma.critico} Crítico: ${entrada.nome}, ${arma.danoCritico}` },
   ] as const
   const titulo = (tipo: string) =>
     tipo === 'ataque' ? `${arma.pericia}${modo === 'menor' ? ' — atributo 0: rola 2d20 e fica com o pior' : ''}` : tipo === 'critico' ? `Rola ${arma.danoCritico}` : undefined
@@ -434,7 +434,7 @@ function BotoesArma({ entrada, onRolar, rolando }: {
       <span className="flex max-w-full items-center gap-1 truncate font-datilo text-sm">
         {rolando === chaveDoAlvo({ tipo: b.tipo, entradaId: entrada.id }) && <Spinner tamanho="sm" />}
         {b.valor}
-      </span>
+      </span>{' '}
       <span className={`text-xs font-bold tracking-[0.12em] text-tinta-700 uppercase ${condensado}`}>{b.nome}</span>
     </>
   )

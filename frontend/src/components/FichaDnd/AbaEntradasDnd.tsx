@@ -289,17 +289,17 @@ function CartaoEntrada({ entrada, podeEditar, envio, rolador, children }: {
 // Ataque (só arma), dano e crítico, com os textos prontos do servidor.
 function BotoesRolagem({ entrada, rolagem, rolador }: { entrada: EntradaDnd; rolagem: NonNullable<EntradaDnd['rolagem']>; rolador: Rolador }) {
   const botoes = [
-    ...(rolagem.ataque === null ? [] : [{ tipo: 'ataque' as const, valor: `d20${sinal(rolagem.ataque)}`, nome: 'Ataque', leitor: `Rolar ataque com ${entrada.nome}` }]),
-    { tipo: 'dano' as const, valor: rolagem.dano, nome: 'Dano', leitor: `Rolar dano de ${entrada.nome}` },
-    { tipo: 'critico' as const, valor: rolagem.danoCritico, nome: 'Crítico', leitor: `Rolar dano crítico de ${entrada.nome}` },
+    ...(rolagem.ataque === null ? [] : [{ tipo: 'ataque' as const, valor: `d20${sinal(rolagem.ataque)}`, nome: 'Ataque' }]),
+    { tipo: 'dano' as const, valor: rolagem.dano, nome: 'Dano' },
+    { tipo: 'critico' as const, valor: rolagem.danoCritico, nome: 'Crítico' },
   ]
   return (
     <div role="group" aria-label={`Rolagens de ${entrada.nome}`} className={`mt-2 grid gap-1.5 ${botoes.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
-      {botoes.map(({ tipo, valor, nome, leitor }) => (
-        <BotaoRolar key={tipo} alvo={{ tipo, entradaId: entrada.id }} rolador={rolador} leitor={`${leitor} (${valor})`}
+      {botoes.map(({ tipo, valor, nome }) => (
+        <BotaoRolar key={tipo} alvo={{ tipo, entradaId: entrada.id }} rolador={rolador} leitor={`Rolar ${valor} ${nome}: ${entrada.nome}`}
           className="flex min-h-11 min-w-0 flex-col items-start justify-between rounded-[2px] border border-tinta-900/60 px-2 py-1 text-left">
           {/* Expressão comprida quebra a linha em vez de ser cortada. */}
-          <span className="max-w-full font-datilo text-sm leading-tight wrap-anywhere">{valor}</span>
+          <span className="max-w-full font-datilo text-sm leading-tight wrap-anywhere">{valor}</span>{' '}
           <span className="text-xs text-tinta-700">{nome}</span>
         </BotaoRolar>
       ))}
@@ -313,7 +313,7 @@ function ResultadoDaRolagem({ resultado }: { resultado: ResultadoNaArma }) {
   const chave = resultado.rolagem?.id ?? resultado.erro
   useEffect(() => { ref.current?.scrollIntoView({ block: 'nearest' }) }, [chave])
   return (
-    <div ref={ref} className="mt-2 scroll-mt-16" aria-live="polite">
+    <div ref={ref} className="mt-2 scroll-mt-16">
       {resultado.erro ? <Alerta tom="papel" mensagem={resultado.erro} /> : resultado.rolagem && <BilheteRolagem rolagem={resultado.rolagem} onFechar={resultado.dispensar} />}
     </div>
   )

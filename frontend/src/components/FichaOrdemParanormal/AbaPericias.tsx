@@ -101,15 +101,17 @@ export function AbaPericias({
           <tbody className="divide-y divide-papel-300">
             {visiveis.map((teste) => {
               const treinada = teste.nivel !== 'DESTREINADO'
-              const treino = pendente === teste.nome && mostrarSpinner ? (
-                <Spinner tamanho="sm" />
-              ) : podeEditar ? (
-                <select aria-label={`Treino em ${teste.nome}`} value={teste.nivel} disabled={pendente !== null}
-                  onChange={(e) => treinar(teste.nome, e.target.value as NivelTreino)}
-                  // Destreinada não mostra a linha do campo até o hover/foco: as treinadas saltam aos olhos.
-                  className={`${classeSelect(false)} py-1 text-sm ${treinada ? '' : '!border-transparent !bg-transparent !text-xs text-tinta-600 hover:!border-tinta-600 focus:!border-tinta-900'}`}>
-                  {NIVEIS.map((n) => <option key={n} value={n}>{NOME_NIVEL_TREINO[n]}</option>)}
-                </select>
+              // O spinner entra por cima: no lugar do seletor, levaria o foco do teclado embora.
+              const treino = podeEditar ? (
+                <span className="relative block">
+                  {pendente === teste.nome && mostrarSpinner && <span className="absolute top-1/2 right-7 flex -translate-y-1/2"><Spinner tamanho="sm" /></span>}
+                  <select aria-label={`Treino em ${teste.nome}`} value={teste.nivel} disabled={pendente !== null}
+                    onChange={(e) => treinar(teste.nome, e.target.value as NivelTreino)}
+                    // Destreinada não mostra a linha do campo até o hover/foco: as treinadas saltam aos olhos.
+                    className={`${classeSelect(false)} py-1 text-sm ${treinada ? '' : '!border-transparent !bg-transparent !text-xs text-tinta-600 hover:!border-tinta-600 focus:!border-tinta-900'}`}>
+                    {NIVEIS.map((n) => <option key={n} value={n}>{NOME_NIVEL_TREINO[n]}</option>)}
+                  </select>
+                </span>
               ) : (
                 <span className="text-xs">{NOME_NIVEL_TREINO[teste.nivel]}</span>
               )
@@ -126,7 +128,7 @@ export function AbaPericias({
                     {onRolar ? (
                       // O teste é o próprio botão de rolar: quem rola é o servidor, com o bônus da ficha.
                       <button type="button" onClick={() => onRolar(teste.nome)} disabled={rolando !== null}
-                        aria-label={`Rolar ${teste.nome} (${expressaoTeste(teste)}${teste.modo === 'menor' ? ', fica com o pior' : ''})`}
+                        aria-label={`Rolar ${teste.nome}: ${expressaoTeste(teste)}${teste.modo === 'menor' ? ' (pior): fica com o pior dado' : ''}`}
                         // Sem ícone por linha: a coluna "Teste" tem o dado no cabeçalho, e cada pixel aqui
                         // sai do seletor de treino ao lado (com ícone, ele cortava em 380px).
                         className="inline-flex min-h-8 items-center gap-1 rounded-sm underline decoration-tinta-600 decoration-dotted underline-offset-4 hover:bg-tinta-900/10 hover:decoration-solid focus-visible:outline-2 focus-visible:outline-tinta-900 disabled:cursor-wait disabled:opacity-60">

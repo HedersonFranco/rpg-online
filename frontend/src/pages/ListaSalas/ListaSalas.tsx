@@ -139,10 +139,9 @@ const ABA_SISTEMA: Record<Exclude<Sistema, 'DND_2024'>, string> = {
 
 function PastaDaMesa({ sala, souDono }: { sala: SalaNaLista; souDono: boolean }) {
   const classeLink = 'pasta-gaveta block h-full rounded-[5px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-kraft-300'
-  const rotulo = `${sala.nome} — ${NOME_SISTEMA[sala.sistema]}`
   if (sala.sistema === 'DND_2024') {
     return (
-      <Link to={`/salas/${sala.id}`} aria-label={rotulo} className={`mundo-fantasia ${classeLink}`}>
+      <Link to={`/salas/${sala.id}`} className={`mundo-fantasia ${classeLink}`}>
         <Capa titulo={NOME_SISTEMA[sala.sistema]} className="h-full">
           <p className="font-titulo text-2xl leading-tight font-bold break-words">{sala.nome}</p>
           <div className="flex items-end justify-between gap-3">
@@ -157,7 +156,7 @@ function PastaDaMesa({ sala, souDono }: { sala: SalaNaLista; souDono: boolean })
     )
   }
   return (
-    <Link to={`/salas/${sala.id}`} aria-label={rotulo} className={classeLink}>
+    <Link to={`/salas/${sala.id}`} className={classeLink}>
       <Pasta aba={ABA_SISTEMA[sala.sistema]} className="h-full">
         <div className="flex h-full min-h-44 flex-col justify-between gap-4 p-4">
           <p className={`rounded-[2px] bg-papel-50 px-3 py-2.5 text-xl leading-tight font-bold break-words text-tinta-900 shadow-[0_1px_2px_rgb(0_0_0/0.25)] ${condensado}`}>
@@ -234,7 +233,7 @@ function Mesas() {
   const { estado, recarregar, revalidar, atualizar } = useRecurso<SalaNaLista[]>('/salas')
   // Aviso vindo de outra tela (ex.: removido de uma mesa pelo dono). Some ao dispensar.
   const location = useLocation()
-  const [aviso, setAviso] = useState<string | null>((location.state as { aviso?: string } | null)?.aviso ?? null)
+  const [aviso, setAviso] = useState((location.state as { aviso?: string; negado?: boolean } | null) ?? {})
   const mesasComoDono = estado.tipo === 'ok' ? estado.dados.filter((s) => s.donoId === usuario.id).length : null
   const confirmar = useConfirmar()
   const [saindo, setSaindo] = useState<string | null>(null)
@@ -249,12 +248,12 @@ function Mesas() {
     })
     if (!ok) return
     setErroAoSair(null)
-    setAviso(null)
+    setAviso({})
     setSaindo(sala.id)
     try {
       await api(`/salas/${sala.id}/membros/${sala.membroId}`, { method: 'DELETE' })
       atualizar((lista) => lista.filter((s) => s.id !== sala.id))
-      setAviso(`Você saiu de "${sala.nome}".`)
+      setAviso({ aviso: `Você saiu de "${sala.nome}".` })
       // O botão clicado some junto com a pasta: sem isto, quem usa teclado voltaria ao começo da página.
       titulo.current?.focus()
     } catch (e) {
@@ -282,16 +281,17 @@ function Mesas() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-12 px-4 pt-8 pb-16 sm:pt-12">
-        {aviso && (
-          <div role="status" className="flex items-start justify-between gap-4 rounded-sm border border-carimbo-300/50 bg-carimbo-800/25 px-4 py-3 text-sm text-carimbo-100">
-            <span>{aviso}</span>
-            <button type="button" onClick={() => setAviso(null)} className="shrink-0 text-xs font-bold underline underline-offset-2">Dispensar</button>
-          </div>
-        )}
+      <main data-reserva="titulo-mesas" className="mx-auto max-w-5xl space-y-12 px-4 pt-8 pb-16 sm:pt-12">
+        {/* Sempre na página, senão a mudança não é anunciada. Vermelho só quando a pessoa perdeu o acesso. */}
+        <div role={aviso.negado ? 'alert' : 'status'} className="empty:mb-0">
+          {aviso.aviso && <div className={`flex items-start justify-between gap-4 rounded-sm border px-4 py-3 text-sm ${aviso.negado ? 'border-carimbo-300/50 bg-carimbo-800/25 text-carimbo-100' : 'border-kraft-600 bg-arquivo-850 text-grafite-100'}`}>
+            <span>{aviso.aviso}</span>
+            <button type="button" onClick={() => setAviso({})} className="shrink-0 text-xs font-bold underline underline-offset-2">Dispensar</button>
+          </div>}
+        </div>
         <section aria-labelledby="titulo-mesas">
           <div className="mb-8 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <h1 id="titulo-mesas" ref={titulo} tabIndex={-1} className={`outline-none text-5xl leading-none sm:text-6xl ${classeTituloArquivo}`}>Suas mesas</h1>
+            <h1 id="titulo-mesas" ref={titulo} tabIndex={-1} className={`focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-kraft-300 text-5xl leading-none sm:text-6xl ${classeTituloArquivo}`}>Suas mesas</h1>
             {estado.tipo === 'ok' && estado.dados.length > 0 && (
               <p className="text-sm text-grafite-300">
                 {estado.dados.length === 1 ? '1 mesa no arquivo' : `${estado.dados.length} mesas no arquivo`}

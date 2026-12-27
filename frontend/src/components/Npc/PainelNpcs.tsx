@@ -73,7 +73,7 @@ function FormNpc({ salaId, sistema, npc, onSalvo, onCancelar }: {
     <form onSubmit={enviar} className="space-y-4 rounded-[2px] bg-papel-50 p-3 shadow-[0_1px_3px_rgb(0_0_0/0.25)]">
       <div>
         <label htmlFor={id('nome')} className={classeRotulo}>Nome</label>
-        <input id={id('nome')} required maxLength={100} value={r.nome} onChange={campo('nome')} disabled={enviando} className={classeCampo} />
+        <input id={id('nome')} autoFocus required maxLength={100} value={r.nome} onChange={campo('nome')} disabled={enviando} className={classeCampo} />
       </div>
       <div className={`grid gap-3 ${CAMPOS[sistema].length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
         {CAMPOS[sistema].map(({ chave, rotulo }) => (

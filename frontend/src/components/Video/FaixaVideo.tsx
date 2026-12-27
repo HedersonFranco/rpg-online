@@ -97,12 +97,12 @@ export function FaixaVideo({ sala, usuario, video, grade }: {
 
           return (
             <li key={membro.id} data-membro={membro.usuario.nome}
-              className={`relative [container-type:size] ${grade ? '' : 'h-18 w-32 max-w-full shrink-0'} overflow-hidden rounded-[2px] border-[3px] border-papel-100 bg-arquivo-800 shadow-[0_6px_12px_-8px_rgb(0_0_0/0.9)] ${online ? '' : 'opacity-50'}`}>
+              className={`relative [container-type:size] ${grade ? '' : 'h-18 w-32 max-w-full shrink-0'} overflow-hidden rounded-[2px] border-[3px] bg-arquivo-800 shadow-[0_6px_12px_-8px_rgb(0_0_0/0.9)] ${online ? 'border-papel-100' : 'border-papel-100/40'}`}>
               {stream ? (
                 <VideoAoVivo stream={stream} silenciado={souEu} nome={membro.usuario.nome} />
               ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-0.5 pt-2 pb-5">
-                  <span aria-hidden="true" className={`text-[33cqh] leading-none font-extrabold text-grafite-300 ${condensado}`}>
+                  <span aria-hidden="true" className={`text-[33cqh] leading-none font-extrabold text-grafite-300 ${online ? '' : 'opacity-40'} ${condensado}`}>
                     {membro.usuario.nome.charAt(0).toUpperCase()}
                   </span>
                   {!souEu && estado === 'falhou' && principal ? (
