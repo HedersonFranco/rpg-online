@@ -1,6 +1,6 @@
 import { prisma, semIndefinidos } from '../../lib/prisma.js'
 import { AppError } from '../../errors/AppError.js'
-import { removerArquivo, salvarImagemEnviada } from '../../lib/armazenamento.js'
+import { removerArquivo, salvarImagemEnviada, semOrfao } from '../../lib/armazenamento.js'
 import { buscarSalaOuFalhar } from '../sala/sala.service.js'
 import { calcularDefesa, calcularFicha, montarTestesPericias, pedidoDeTeste, type AtributosOP1, type NivelTreinoPericia } from '../../engine/calculoFicha.js'
 import { calcularArma, TIPOS_ARMA, type DadosArma } from '../../engine/arma.js'
@@ -8,7 +8,7 @@ import { lerExpressao, PedidoRolagemInvalido } from '../../engine/rolagem.js'
 import { PERICIAS_OP1 } from '../../engine/pericias.js'
 import { habilidadesAcumuladas, motivoClasseNexInvalidos, type ProgressaoClasseEntry } from '../../engine/progressaoClasse.js'
 import { emitirParaSala } from '../../sockets/emissor.js'
-import { criarNoLimite, LIMITES, nomeObrigatorio } from '../../lib/limites.js'
+import { criarNoLimite, garantirEspaco, LIMITES, nomeObrigatorio, travar } from '../../lib/limites.js'
 
 type DadosFicha = {
   nome: string
@@ -399,15 +399,17 @@ export async function garantirPodeEditarFicha(fichaId: string, usuarioId: string
 }
 
 async function gravarAvatar(fichaId: string, usuarioId: string, novo: () => Promise<string | null>) {
-  const ficha = await fichaEditavel(fichaId, usuarioId)
+  const { salaId } = await fichaEditavel(fichaId, usuarioId)
   const avatarUrl = await novo()
-  const atualizada = await prisma.ficha.update({ where: { id: fichaId }, data: { avatarUrl }, include: INCLUIR_PERICIAS })
-    .catch(async (erro) => {
-      if (avatarUrl) await removerArquivo(avatarUrl)
-      throw erro
-    })
-  // ponytail: dois envios ao mesmo tempo na mesma ficha podem deixar um arquivo órfão no disco (só espaço, não aparece).
-  if (ficha.avatarUrl) await removerArquivo(ficha.avatarUrl)
+  const { antiga, atualizada } = await semOrfao(avatarUrl, prisma.$transaction(async (tx) => {
+    // A foto antiga é lida já com a trava: dois envios juntos não deixam arquivo para trás.
+    await travar(tx, salaId)
+    const ficha = await tx.ficha.findUnique({ where: { id: fichaId }, select: { avatarUrl: true } })
+    if (!ficha) throw new AppError('Ficha não encontrada', 404)
+    if (avatarUrl) await garantirEspaco(tx, salaId, avatarUrl, ficha.avatarUrl)
+    return { antiga: ficha.avatarUrl, atualizada: await tx.ficha.update({ where: { id: fichaId }, data: { avatarUrl }, include: INCLUIR_PERICIAS }) }
+  }, { maxWait: 10_000 }))
+  if (antiga) await removerArquivo(antiga)
   return { ficha: await emitirFicha(atualizada) }
 }
 

@@ -1,9 +1,9 @@
 import { prisma, semIndefinidos } from '../../lib/prisma.js'
 import { AppError } from '../../errors/AppError.js'
-import { removerArquivo, salvarImagemEnviada } from '../../lib/armazenamento.js'
+import { removerArquivo, salvarImagemEnviada, semOrfao } from '../../lib/armazenamento.js'
 import { garantirMestre } from '../sala/sala.service.js'
 import { validarPastaDaSala } from '../pasta/pasta.service.js'
-import { criarNoLimite, LIMITES, nomeObrigatorio } from '../../lib/limites.js'
+import { criarNoLimite, garantirEspaco, LIMITES, nomeObrigatorio, travar } from '../../lib/limites.js'
 import { emitirParaSala } from '../../sockets/emissor.js'
 
 type DadosNpc = {
@@ -138,13 +138,16 @@ export async function garantirMestreDoNpc(usuarioId: string, npcId: string) {
 }
 
 async function gravarAvatar(usuarioId: string, npcId: string, novo: () => Promise<string | null>) {
-  const { npc, sala } = await buscarNpcComoMestre(npcId, usuarioId)
+  const { sala } = await buscarNpcComoMestre(npcId, usuarioId)
   const avatarUrl = await novo()
-  const atualizado = await prisma.npc.update({ where: { id: npcId }, data: { avatarUrl } }).catch(async (erro) => {
-    if (avatarUrl) await removerArquivo(avatarUrl)
-    throw erro
-  })
-  if (npc.avatarUrl) await removerArquivo(npc.avatarUrl)
+  const { antiga, atualizado } = await semOrfao(avatarUrl, prisma.$transaction(async (tx) => {
+    await travar(tx, sala.id)
+    const npc = await tx.npc.findUnique({ where: { id: npcId }, select: { avatarUrl: true } })
+    if (!npc) throw new AppError('NPC não encontrado', 404)
+    if (avatarUrl) await garantirEspaco(tx, sala.id, avatarUrl, npc.avatarUrl)
+    return { antiga: npc.avatarUrl, atualizado: await tx.npc.update({ where: { id: npcId }, data: { avatarUrl } }) }
+  }, { maxWait: 10_000 }))
+  if (antiga) await removerArquivo(antiga)
   await avisarTokens(atualizado, sala.mapaAtivoId)
   return atualizado
 }

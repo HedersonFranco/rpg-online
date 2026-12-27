@@ -2,6 +2,8 @@ import { Navigate, Route, Routes, useParams } from 'react-router'
 import { RotaProtegida, RotaPublica } from './components/Rotas'
 import Login from './pages/Login/Login'
 import Cadastro from './pages/Cadastro/Cadastro'
+import EsqueciSenha from './pages/EsqueciSenha/EsqueciSenha'
+import RedefinirSenha from './pages/RedefinirSenha/RedefinirSenha'
 import ListaSalas from './pages/ListaSalas/ListaSalas'
 import Conta from './pages/Conta/Conta'
 import Sala from './pages/Sala/Sala'
@@ -35,6 +37,9 @@ export default function App() {
       <Route path="/sobre" element={<><title>Sobre</title><Apresentacao /></>} />
       <Route path="/login" element={<RotaPublica><title>Entrar</title><Login /></RotaPublica>} />
       <Route path="/cadastro" element={<RotaPublica><title>Criar conta</title><Cadastro /></RotaPublica>} />
+      {/* Fora da RotaPublica: o link do email também abre com alguém logado neste navegador. */}
+      <Route path="/esqueci-senha" element={<><title>Esqueci a senha</title><EsqueciSenha /></>} />
+      <Route path="/redefinir-senha" element={<><title>Criar outra senha</title><RedefinirSenha /></>} />
       <Route path="/salas" element={<RotaProtegida><title>Suas mesas</title><ListaSalas /></RotaProtegida>} />
       <Route path="/conta" element={<RotaProtegida><title>Sua conta</title><Conta /></RotaProtegida>} />
       <Route path="/salas/:id" element={<RotaProtegida><SalaPorId /></RotaProtegida>} />

@@ -1,4 +1,5 @@
 import 'dotenv/config'
+import { createHmac } from 'node:crypto'
 import jwt from 'jsonwebtoken'
 
 // JWT expira em 24h — sem refresh token na v1 (relogin obrigatório, ver CLAUDE.md).
@@ -18,6 +19,7 @@ getSecret()
 
 export type TokenPayload = {
   usuarioId: string
+  sessao: number
 }
 
 export function assinarToken(payload: TokenPayload): string {
@@ -25,6 +27,32 @@ export function assinarToken(payload: TokenPayload): string {
 }
 
 // Algoritmo fixo: o servidor nunca aceita um token assinado de outro jeito do que ele mesmo assina.
+// Só confere a assinatura e o prazo; se a sessão ainda vale, quem diz é lerSessao() (lib/sessao.ts).
 export function verificarToken(token: string): TokenPayload & { exp: number } {
-  return jwt.verify(token, getSecret(), { algorithms: ['HS256'] }) as TokenPayload & { exp: number }
+  const payload = jwt.verify(token, getSecret(), { algorithms: ['HS256'] }) as { usuarioId: string; sessao?: number; exp: number }
+  // Token de antes de 27/12/2026 não traz a sessão: vale como a primeira.
+  return { ...payload, sessao: payload.sessao ?? 0 }
+}
+
+// Link de "Esqueci a senha": a chave depende da senha atual, então trocar a senha (por este link ou não) o invalida
+// sem precisar guardar nada. E como a chave não é a das sessões, um token nunca passa pelo outro.
+const chaveDoLink = (senhaHash: string) => createHmac('sha256', getSecret()).update(`redefinir-senha:${senhaHash}`).digest()
+
+export function assinarLinkDeSenha(usuarioId: string, senhaHash: string): string {
+  return jwt.sign({ usuarioId }, chaveDoLink(senhaHash), { expiresIn: '1h' })
+}
+
+// De quem o link diz ser, sem conferir nada: serve só para achar a senha atual, que linkDeSenhaVale() exige.
+export function lerDonoDoLink(token: unknown): string | null {
+  const payload = typeof token === 'string' ? jwt.decode(token) : null
+  return typeof payload === 'object' && typeof payload?.usuarioId === 'string' ? payload.usuarioId : null
+}
+
+export function linkDeSenhaVale(token: string, senhaHash: string): boolean {
+  try {
+    jwt.verify(token, chaveDoLink(senhaHash), { algorithms: ['HS256'] })
+    return true
+  } catch {
+    return false
+  }
 }

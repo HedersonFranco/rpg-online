@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { io } from 'socket.io-client'
-import { ApiError, BASE_URL, lerToken } from '../services/api'
+import { ApiError, BASE_URL, chegouTokenNovo, lerToken } from '../services/api'
 import type { AvisoRolagem, Combate, Rolagem } from '../services/tipos'
 import { useAuth } from './useAuth'
 import { preferenciaBooleana, usePreferencia } from './usePreferencia'
@@ -16,15 +16,17 @@ export function SalaSocketProvider({ salaId, children }: { salaId: string; child
   const { sair } = useAuth()
   const navigate = useNavigate()
   // Criado desligado; o efeito conecta e desconecta (sobrevive ao duplo efeito do StrictMode).
-  const [socket] = useState(() =>
-    io(BASE_URL, {
+  const [{ socket, tokenUsado }] = useState(() => {
+    let usado: string | null = null
+    const socket = io(BASE_URL, {
       autoConnect: false,
       transports: ['websocket'],
-      auth: (cb) => cb({ token: lerToken() }),
+      auth: (cb) => cb({ token: (usado = lerToken()) }),
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
-    }),
-  )
+    })
+    return { socket, tokenUsado: () => usado }
+  })
   const [status, setStatus] = useState<StatusConexao>('conectando')
   const [sincronia, setSincronia] = useState(0)
   const [combate, setCombate] = useState<Combate | null>(null)
@@ -60,6 +62,7 @@ export function SalaSocketProvider({ salaId, children }: { salaId: string; child
     }
     const adicionarAviso = (aviso: AvisoRolagem) => setAvisosRolagem((atuais) => [...atuais.slice(-49), aviso])
 
+    let encerrado = false
     let novaTentativa: ReturnType<typeof setTimeout> | undefined
     async function entrarNaMesa() {
       try {
@@ -90,14 +93,22 @@ export function SalaSocketProvider({ salaId, children }: { salaId: string; child
     const aoDesconectar = (motivo: string) => {
       clearTimeout(novaTentativa)
       setStatus('reconectando')
-      // O servidor derruba a conexão quando o JWT vence, e aí o socket.io não tenta de novo sozinho.
-      // Reconectar faz o aperto de mão recusar o token (nao_autenticado) e a aba ir para o login.
+      // O servidor derruba a conexão quando o JWT vence ou a senha muda, e aí o socket.io não tenta de novo sozinho.
+      // Reconectar faz o aperto de mão recusar o token (nao_autenticado) e a aba ir para o login, ou seguir com
+      // o token novo, se a senha foi trocada neste navegador.
       if (motivo === 'io server disconnect') socket.connect()
     }
-    const aoErroConexao = (erro: Error) => {
-      // Middleware recusou o token (expirou): o socket.io não tenta de novo sozinho nesse caso.
-      if (erro.message === 'nao_autenticado') sair()
-      else setStatus('reconectando')
+    const aoErroConexao = async (erro: Error) => {
+      if (erro.message === 'nao_autenticado') {
+        const repetir = await chegouTokenNovo(tokenUsado())
+        if (encerrado) return
+        if (repetir) socket.connect()
+        else sair()
+        return
+      }
+      setStatus('reconectando')
+      // Recusado pelo servidor por outro motivo (ex.: banco fora do ar): o socket.io não tenta de novo sozinho.
+      if (!socket.active) novaTentativa = setTimeout(() => socket.connect(), NOVA_TENTATIVA_MS)
     }
     const aoEstadoTurno = ({ combate: novo }: { combate: Combate | null }) => aplicarCombate(novo)
 
@@ -110,6 +121,7 @@ export function SalaSocketProvider({ salaId, children }: { salaId: string; child
     socket.connect()
 
     return () => {
+      encerrado = true
       clearTimeout(novaTentativa)
       socket.off('connect', entrarNaMesa)
       socket.off('disconnect', aoDesconectar)
@@ -119,7 +131,7 @@ export function SalaSocketProvider({ salaId, children }: { salaId: string; child
       socket.off('rolagem:aviso', adicionarAviso)
       socket.disconnect()
     }
-  }, [socket, salaId, sair, emitir, navigate])
+  }, [socket, tokenUsado, salaId, sair, emitir, navigate])
 
   const limparAviso = useCallback(() => setAviso(null), [])
 

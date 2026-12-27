@@ -32,7 +32,7 @@ export type Usuario = { id: string; nome: string; token: string }
 
 export async function criarUsuario(nome: string): Promise<Usuario> {
   const { id } = await prisma.usuario.create({ data: { nome, email: `${randomUUID()}@teste.local`, senha_hash: 'sem-login' } })
-  return { id, nome, token: assinarToken({ usuarioId: id }) }
+  return { id, nome, token: assinarToken({ usuarioId: id, sessao: 0 }) }
 }
 
 async function portaLivre() {
@@ -49,10 +49,12 @@ export async function subirServidor(env: Record<string, string> = {}) {
   const url = `http://127.0.0.1:${await portaLivre()}`
   const processo = spawn(process.execPath, ['dist/server.js'], {
     // Vazio conta como ausente, e impede o servidor de completar com o que estiver no backend/.env.
-    env: { ...process.env, NODE_ENV: '', CORS_ORIGIN: '', TRUST_PROXY: '', TURN_URL: '', UPLOADS_DIR: uploads, PORT: new URL(url).port, ...env },
-    stdio: ['ignore', 'ignore', 'pipe'],
+    env: { ...process.env, NODE_ENV: '', CORS_ORIGIN: '', TRUST_PROXY: '', TURN_URL: '', SMTP_URL: '', EMAIL_REMETENTE: '', UPLOADS_DIR: uploads, PORT: new URL(url).port, ...env },
+    stdio: ['ignore', 'pipe', 'pipe'],
   })
+  let saida = ''
   let erros = ''
+  processo.stdout.on('data', (dados) => (saida += dados))
   processo.stderr.on('data', (dados) => (erros += dados))
   let fechou = false
   processo.on('close', () => (fechou = true))
@@ -95,5 +97,5 @@ export async function subirServidor(env: Record<string, string> = {}) {
     return socket
   }
 
-  return { url, uploads, processo, pedir, conectar, parar }
+  return { url, uploads, processo, pedir, conectar, parar, logs: () => ({ saida, erros }) }
 }

@@ -47,6 +47,30 @@ export function lerTurn(env: Env): { urls: string[]; segredo: string } | null {
   return { urls, segredo }
 }
 
+// Envio de email ("Esqueci a senha"). Opcional, mas as duas variáveis andam juntas. As mensagens não repetem a
+// SMTP_URL: ela traz a senha do serviço de envio, e este erro vai para o log.
+export function lerEmail(env: Env): { url: string; remetente: string } | null {
+  const url = env.SMTP_URL?.trim() ?? ''
+  const remetente = env.EMAIL_REMETENTE?.trim() ?? ''
+  if (!url && !remetente) return null
+  if (!url || !remetente) {
+    throw new Error(`${url ? 'EMAIL_REMETENTE' : 'SMTP_URL'} ausente: SMTP_URL e EMAIL_REMETENTE só valem juntas — veja .env.example`)
+  }
+  if (!URL.canParse(url) || !['smtp:', 'smtps:'].includes(new URL(url).protocol) || !new URL(url).hostname) {
+    throw new Error('SMTP_URL inválida — use o formato smtps://usuario:senha@servidor:465 ou smtp://usuario:senha@servidor:587')
+  }
+  if (!/^([^<>]*<[^\s@<>]+@[^\s@<>]+>|[^\s@<>]+@[^\s@<>]+)$/.test(remetente)) {
+    throw new Error(`EMAIL_REMETENTE inválido: "${remetente}" — use um endereço (ex.: naoresponda@seudominio.com)`)
+  }
+  return { url, remetente }
+}
+
+// Endereço do site, para o link do email: a primeira origem de CORS_ORIGIN.
+export function lerSite(env: Env): string {
+  const origens = lerCorsOrigin(env)
+  return origens === '*' ? 'http://localhost:5173' : origens[0]!
+}
+
 export function exigirDatabaseUrl(env: Env): void {
   if (!env.DATABASE_URL) throw new Error('DATABASE_URL ausente — veja .env.example')
 }

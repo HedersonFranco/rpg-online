@@ -18,6 +18,7 @@ Não-membro recebe `404` (via `buscarSalaOuFalhar`).
 ## Regras
 
 - **Limite (05/11/2026):** 20 montarias por mesa, conferido antes do upload (`antesDoUploadDeMontaria`) e de novo na transação com trava (`criarNoLimite`). O token da montaria conta nos 100 tokens do mapa (`criarTokenNoMapa`). Acima → `400`.
+- **Espaço (27/12/2026):** as imagens da mesa (mapas, montarias e fotos de fichas e NPCs) somam no máximo 150 MB (`garantirEspaco()` em `lib/limites.ts`: tamanho real no disco, dentro da trava da mesa). Acima → `400` com o uso, o limite e o que apagar.
 - Upload: `exigirMembro` roda **antes** do `multer` — quem não é da mesa nem chega a mandar o arquivo para a memória. O `multer` (`uploadImagemMontaria`) limita a 2MB, 1 arquivo, 5 campos de até 1KB; acima de 2MB → `413` com mensagem de montaria.
 - Tipo da imagem pelos bytes (`detectarTipoImagem`): só PNG, JPEG ou WebP. Fundo transparente fica melhor embaixo do token.
 - Apagar: só quem salvou (`Montaria.usuarioId`) ou um mestre da mesa. `deleteMany` + contagem: dois pedidos ao mesmo tempo dão `404` ao segundo, não `500`.
@@ -29,7 +30,7 @@ Não-membro recebe `404` (via `buscarSalaOuFalhar`).
 
 - `lib/prisma.ts` — `Montaria`, `Token`.
 - `errors/AppError.ts` — erros com status HTTP.
-- `lib/armazenamento.ts` — `detectarTipoImagem`, `salvarArquivo`, `removerArquivo`.
+- `lib/armazenamento.ts` — `detectarTipoImagem`, `salvarArquivo`, `semOrfao`, `removerArquivo`.
 - `modules/sala/sala.service.ts` — `buscarSalaOuFalhar` (acesso de membro, mestre e mapa ativo).
 - `modules/mapa/mapa.service.ts` — `coordenadaValida`, `INCLUIR_DADOS_TOKEN`.
 - `sockets/emissor.ts` — `emitirParaSala`.
@@ -37,4 +38,4 @@ Não-membro recebe `404` (via `buscarSalaOuFalhar`).
 
 ## Testes
 
-Sem testes automatizados próprios. Conferido em 22/10/2026 pela API (18 verificações: criar como membro, `404` para quem é de fora antes do upload, `413` acima de 2MB, `400` para HTML disfarçado e sem nome, pôr no mapa com e sem mapa ativo, CHECK do banco, tirar do mapa, `403` para apagar a de outro, apagar levando tokens e imagem, `404` ao repetir) e no navegador com duas abas (salvar, pôr no mapa, ficar por baixo do token, mover, alça e botões de tamanho, remover e apagar ao vivo).
+`testes/espaco.test.ts`: teto de imagens da mesa. O resto foi conferido em 22/10/2026 pela API (18 verificações: criar como membro, `404` para quem é de fora antes do upload, `413` acima de 2MB, `400` para HTML disfarçado e sem nome, pôr no mapa com e sem mapa ativo, CHECK do banco, tirar do mapa, `403` para apagar a de outro, apagar levando tokens e imagem, `404` ao repetir) e no navegador com duas abas (salvar, pôr no mapa, ficar por baixo do token, mover, alça e botões de tamanho, remover e apagar ao vivo).

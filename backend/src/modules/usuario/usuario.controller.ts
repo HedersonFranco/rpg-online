@@ -20,7 +20,17 @@ export async function meController(req: Request, res: Response) {
 
 export async function trocarSenhaController(req: Request, res: Response) {
   const { senhaAtual, senhaNova } = req.body ?? {}
-  await usuarioService.trocarSenha(req.usuarioId!, senhaAtual, senhaNova)
+  res.json(await usuarioService.trocarSenha(req.usuarioId!, senhaAtual, senhaNova))
+}
+
+export function esqueciSenhaController(req: Request, res: Response) {
+  usuarioService.pedirLinkDeSenha(req.body?.email)
+  res.json({ ok: true })
+}
+
+export async function redefinirSenhaController(req: Request, res: Response) {
+  const { token, senhaNova } = req.body ?? {}
+  await usuarioService.redefinirSenha(token, senhaNova)
   res.status(204).send()
 }
 

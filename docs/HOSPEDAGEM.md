@@ -38,6 +38,15 @@ Preços lidos em 27/12/2026; confira o total no carrinho.
 
 **Lugar das cópias:** um armazenamento compatível com S3, em **outra empresa**, para um problema no servidor não levar as cópias junto. Backblaze B2 ou Cloudflare R2: até 10 GB de graça, centavos de dólar depois. Crie um *bucket* privado e uma chave que só acesse esse bucket (ler, gravar, listar e apagar).
 
+**Envio de email (só para "Esqueci a senha"):** qualquer serviço com SMTP serve. Sugestão: [Resend](https://resend.com/pricing), de graça até 100 emails por dia e 3.000 por mês (lido em 27/12/2026). Confirme o seu domínio no painel dele, crie uma chave e preencha no `.env`:
+
+```
+SMTP_URL=smtps://resend:SUA_CHAVE@smtp.resend.com:465
+EMAIL_REMETENTE=naoresponda@seudominio.com.br
+```
+
+Dá para subir o site sem isso: a tela avisa que a recuperação está desligada, e você gera a senha pelo comando do "Dia a dia".
+
 ## 2. Endereços (DNS)
 
 Três registros do tipo **A**, todos para o IP do servidor:
@@ -47,6 +56,8 @@ Três registros do tipo **A**, todos para o IP do servidor:
 | `seudominio.com.br` | o site |
 | `api.seudominio.com.br` | a API |
 | `turn.seudominio.com.br` | o vídeo |
+
+O serviço de email pede mais alguns registros, que ele mostra no painel. Sem eles, os emails não saem ou caem no spam.
 
 Não crie registro **AAAA** (IPv6): por ele, todos os visitantes poderiam dividir o mesmo limite de tentativas de login. `www` não é atendido. Faça isto antes do passo 5: o HTTPS só sai quando os endereços já apontam para o servidor.
 
@@ -111,7 +122,7 @@ docker compose logs --tail 30 migracao api copia web
 - **Cópia:** com chave ou endereço errado, a espera passa de 13 minutos antes do erro. O site sobe mesmo assim. Corrija o `.env` e repita o comando do começo do passo; se o armazenamento só tinha caído, rode `docker compose exec copia copiar`.
 - **HTTPS que não sai:** confira o DNS (passo 2) e as portas (passo 3) e rode `docker compose restart web`.
 
-**Teste antes de chamar alguém:** crie uma conta, uma mesa, envie um mapa e ligue a câmera com outra pessoa **em outra rede** (uma no wifi, outra no 4G). Esse é o único critério da Etapa 10 que nunca foi verificado.
+**Teste antes de chamar alguém:** crie uma conta, peça a recuperação de senha e veja se o email chega (e se não cai no spam). Depois crie uma mesa, envie um mapa e ligue a câmera com outra pessoa **em outra rede** (uma no wifi, outra no 4G). Esse é o único critério da Etapa 10 que nunca foi verificado.
 
 ## Dia a dia
 
@@ -123,7 +134,7 @@ Tudo dentro de `rpg-online/deploy`.
 | Ver a última cópia | `docker compose exec copia restic snapshots --latest 1` |
 | Copiar agora | `docker compose exec copia copiar` |
 | Listar as cópias / voltar para uma | `bash restaurar.sh` / `bash restaurar.sh ID` |
-| Gerar senha nova para quem esqueceu | `docker compose exec api npx tsx scripts/redefinir-senha.ts email@exemplo.com` |
+| Gerar senha nova sem email (também encerra as sessões da pessoa) | `docker compose exec api npx tsx scripts/redefinir-senha.ts email@exemplo.com` |
 | Ver erros | `docker compose logs --tail 50 migracao api copia web` |
 | Liberar espaço das construções antigas | `docker builder prune` |
 
@@ -147,6 +158,7 @@ O segundo comando lista as cópias; use no terceiro o ID da mais recente.
 
 - As cópias guardam os dados por 30 dias, cifrados. Quem apaga a conta some do site na hora e das cópias em até 30 dias (as 7 últimas ficam mesmo mais velhas, se as cópias pararem).
 - O servidor não grava registro de acesso (IP e horário das visitas). Pergunte na revisão jurídica se o Marco Civil exige guardá-lo no seu caso.
+- Quem pede a recuperação de senha tem o email entregue ao serviço de envio, que pode ficar fora do Brasil. Diga na política qual serviço é.
 - Com o `coturn` no ar, o vídeo não consulta mais o Google. As pessoas da mesa ainda podem ver o IP umas das outras.
 
 ## Limites conhecidos

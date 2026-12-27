@@ -30,6 +30,7 @@ Fichas da quinta edição (mesa `DND_2024`). O contrato — regras, campos, JSON
 - Faixas que o contrato não fixa: `pv_ajuste` ±500; `ca_bonus`, `iniciativa_bonus` e `bonusMagico` ±50; `armaduraBase` 0–30; `deslocamento` 0–300; `quantidade` 0–9999 (padrão 1); `margemCritico` 2–20 (padrão 20); subclasse até 100 caracteres.
 - Máximo de Vida recalculado quando mudam classes, Constituição ou `pv_ajuste`. Se cai, a Vida atual desce junto; se sobe, a atual fica como estava (igual à ficha de Ordem Paranormal).
 - `espacosGastos` e `pactoGastos` não saem na resposta: vêm em `calculado`, já limitados ao total.
+- Trocar a foto conta no teto de 150 MB de imagens da mesa, já descontando a antiga (`garantirEspaco()`); acima → `400`.
 - Entrada: campo de outro tipo → `400`; valor vazio, nulo ou `false` conta como "não mandou". `tipoArma: null` deixa de ser arma e limpa o resto dela.
 - Morte e dado de vida (socket) rolam e gravam dentro da mesma trava. As duas vão para a mesa toda mesmo quando o mestre rola: mudam a ficha, que todos veem. O resto que o mestre rola da ficha segue em segredo.
 
@@ -39,4 +40,4 @@ Fichas da quinta edição (mesa `DND_2024`). O contrato — regras, campos, JSON
 
 ## Testes
 
-`fichaDnd.validacao.test.ts` (leitura do pedido) e os do motor em `engine/dnd`. Em 22/12/2026, 227 verificações pela API e pelo socket com três contas: cada rota e cada tipo de rolagem, `403`/`404` em todas as escritas, 20 danos e 6 dados de vida simultâneos sem perda, limites de 40 fichas e 100 entradas sob pedidos simultâneos, foto apagada do disco, token no mesmo formato nas saídas REST e socket, e o fluxo de uma mesa de Ordem Paranormal.
+`fichaDnd.validacao.test.ts` (leitura do pedido) os do motor em `engine/dnd` e `testes/espaco.test.ts` (a foto no teto de imagens da mesa). Em 22/12/2026, 227 verificações pela API e pelo socket com três contas: cada rota e cada tipo de rolagem, `403`/`404` em todas as escritas, 20 danos e 6 dados de vida simultâneos sem perda, limites de 40 fichas e 100 entradas sob pedidos simultâneos, foto apagada do disco, token no mesmo formato nas saídas REST e socket, e o fluxo de uma mesa de Ordem Paranormal.

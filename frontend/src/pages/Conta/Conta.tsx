@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { useUsuarioLogado } from '../../hooks/useAuth'
 import { useAtrasado } from '../../hooks/useAtrasado'
 import { useRecurso } from '../../hooks/useRecurso'
-import { api, limparToken, mensagemDeErro } from '../../services/api'
+import { api, limparToken, mensagemDeErro, salvarToken } from '../../services/api'
 import type { SalaNaLista } from '../../services/tipos'
 import { Alerta, Carregando, Spinner } from '../../components/ui/Feedback'
 import { Icone } from '../../components/ui/Icone'
@@ -33,7 +33,8 @@ function FormTrocarSenha({ email }: { email: string }) {
     setTrocada(false)
     setEnviando(true)
     try {
-      await api('/auth/me/senha', { method: 'PATCH', body: { senhaAtual: atual, senhaNova: nova } })
+      const { token } = await api<{ token: string }>('/auth/me/senha', { method: 'PATCH', body: { senhaAtual: atual, senhaNova: nova } })
+      salvarToken(token)
       setAtual('')
       setNova('')
       setTrocas((n) => n + 1)
@@ -57,7 +58,7 @@ function FormTrocarSenha({ email }: { email: string }) {
       </div>
       {/* key: depois de trocar, o checklist volta ao estado de quem ainda não tentou. */}
       <CampoSenhaNova key={trocas} rotulo="Senha nova" valor={nova} onChange={setNova} />
-      <p className="text-sm text-tinta-700">Quem já estiver com a sua conta aberta em outro aparelho continua por até 24 horas.</p>
+      <p className="text-sm text-tinta-700">Ao trocar, sua conta sai na hora dos outros aparelhos.</p>
       {erro && <Alerta tom="papel" mensagem={erro} />}
       <p role="status" className="text-sm font-bold text-tinta-900">{trocada && 'Senha trocada. Use a nova na próxima vez que entrar.'}</p>
       <button type="submit" disabled={enviando} className={`${classeBotaoTinta} w-full sm:w-auto`}>
