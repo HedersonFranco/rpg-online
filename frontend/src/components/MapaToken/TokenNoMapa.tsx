@@ -22,6 +22,7 @@ type Manipuladores = {
   onClick: (e: MouseEvent<HTMLElement>) => void
   onKeyDown: (e: KeyboardEvent<HTMLElement>) => void
   onKeyUp: (e: KeyboardEvent<HTMLElement>) => void
+  onFocus: (e: FocusEvent<HTMLElement>) => void
   onBlur: (e: FocusEvent<HTMLElement>) => void
 }
 
@@ -41,7 +42,7 @@ type PropsToken = Manipuladores & {
 // Só o círculo é clicável: nome e barra de PV não encolhem com o zoom e, se
 // fossem clicáveis, cobririam tokens vizinhos em zoom baixo.
 export function TokenNoMapa(props: PropsToken) {
-  const { token, escala, selecionado, podeMover, arrastando, onPointerDown, onPointerMove, onPointerUp, onClick, onKeyDown, onKeyUp, onBlur } = props
+  const { token, escala, selecionado, podeMover, arrastando, onPointerDown, onPointerMove, onPointerUp, onClick, onKeyDown, onKeyUp, onFocus, onBlur } = props
   if (token.montaria) return <TokenMontaria {...props} imagemUrl={token.montaria.imagemUrl} />
   const nome = nomeDoToken(token)
   const tipo = tipoDoToken(token)
@@ -71,9 +72,10 @@ export function TokenNoMapa(props: PropsToken) {
         onClick={onClick}
         onKeyDown={onKeyDown}
         onKeyUp={onKeyUp}
+        onFocus={onFocus}
         onBlur={onBlur}
         aria-describedby={podeMover ? ID_INSTRUCAO_TOKEN : undefined}
-        className={`pointer-events-auto flex touch-none items-center justify-center overflow-hidden rounded-full border-[3px] bg-arquivo-800 font-extrabold text-grafite-100 shadow-[0_6px_12px_-4px_rgb(0_0_0/0.9)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kraft-300 [font-stretch:72%] ${BORDA[tipo]} ${selecionado ? 'outline-2 outline-offset-2 outline-kraft-300' : ''} ${podeMover ? (arrastando ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-pointer'}`}
+        className={`pointer-events-auto scroll-mr-12 scroll-mb-18 flex touch-none items-center justify-center overflow-hidden rounded-full border-[3px] bg-arquivo-800 font-extrabold text-grafite-100 shadow-[0_6px_12px_-4px_rgb(0_0_0/0.9)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kraft-300 [font-stretch:72%] ${BORDA[tipo]} ${selecionado ? 'outline-2 outline-offset-2 outline-kraft-300' : ''} ${podeMover ? (arrastando ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-pointer'}`}
         style={{ width: diametro, height: diametro, fontSize: Math.max(FONTE_MINIMA, 20 * escala) }}
       >
         {avatar ? (
@@ -96,7 +98,7 @@ export function TokenNoMapa(props: PropsToken) {
 // Montaria: a imagem inteira (sem recorte em círculo), sempre na camada de baixo (z 0, e o AreaMapa a
 // desenha antes dos outros) — o token de quem monta fica por cima. Sem nome no mapa: ele aparece ao selecionar.
 function TokenMontaria({
-  token, escala, selecionado, podeMover, arrastando, onPointerDown, onPointerMove, onPointerUp, onClick, onKeyDown, onKeyUp, onBlur,
+  token, escala, selecionado, podeMover, arrastando, onPointerDown, onPointerMove, onPointerUp, onClick, onKeyDown, onKeyUp, onFocus, onBlur,
   onAlcaPointerDown, onAlcaPointerMove, onAlcaPointerUp, imagemUrl,
 }: PropsToken & { imagemUrl: string }) {
   const lado = Math.max(DIAMETRO_MINIMO, TAMANHO_MONTARIA * token.escala * escala)
@@ -114,9 +116,10 @@ function TokenMontaria({
         onClick={onClick}
         onKeyDown={onKeyDown}
         onKeyUp={onKeyUp}
+        onFocus={onFocus}
         onBlur={onBlur}
         aria-describedby={podeMover ? ID_INSTRUCAO_TOKEN : undefined}
-        className={`pointer-events-auto block h-full w-full touch-none rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kraft-300 ${selecionado ? 'outline-2 outline-offset-2 outline-kraft-300' : ''} ${arrastando ? 'cursor-grabbing' : 'cursor-grab'}`}
+        className={`pointer-events-auto scroll-mr-12 scroll-mb-18 block h-full w-full touch-none rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kraft-300 ${selecionado ? 'outline-2 outline-offset-2 outline-kraft-300' : ''} ${arrastando ? 'cursor-grabbing' : 'cursor-grab'}`}
       >
         <img src={BASE_URL + imagemUrl} alt="" draggable={false} className="h-full w-full object-contain drop-shadow-[0_6px_8px_rgb(0_0_0/0.85)]" />
       </button>

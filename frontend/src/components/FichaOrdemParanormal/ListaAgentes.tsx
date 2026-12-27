@@ -37,7 +37,7 @@ export function ListaAgentes({
         <ul className="space-y-6">
           {fichas.map((f) => (
             <li key={f.id}>
-              <button type="button" onClick={() => onAbrir(f.id)} aria-label={`Acessar ficha de ${f.nome.trim() || 'agente sem nome'}`}
+              <button type="button" onClick={() => onAbrir(f.id)}
                 className="pasta-gaveta block w-full rounded-[5px] text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-kraft-300">
                 <Pasta aba={`${NOME_CLASSE[f.classe]} · NEX ${f.nex}%`}>
                   <div className="space-y-3 p-3">

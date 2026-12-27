@@ -118,7 +118,7 @@ function Chamadas({ logado, tamanho = 'normal' }: { logado: boolean; tamanho?: '
 }
 
 function Secao({ id, titulo, children }: { id?: string; titulo: string; children: ReactNode }) {
-  const idTitulo = `${id ?? titulo}-titulo`
+  const idTitulo = `${id ?? titulo.replaceAll(' ', '-')}-titulo`
   return (
     <section id={id} aria-labelledby={idTitulo} className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:py-28">
       <h2 id={idTitulo} className={`mb-12 text-4xl leading-none sm:text-6xl ${classeTituloArquivo}`}>{titulo}</h2>

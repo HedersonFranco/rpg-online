@@ -58,7 +58,7 @@ export function AbaPericiasDnd({ ficha, podeEditar, onAtualizada, rolador }: Pro
                     {envio.lento === chave && <span className="ml-1.5 align-middle"><Spinner tamanho="sm" /></span>}
                   </td>
                   <td className="py-1 text-center">
-                    <BotaoRolar alvo={{ tipo: 'pericia', nome: chave }} rolador={rolador} leitor={`Rolar ${nome} (${sinal(bonus)})`}
+                    <BotaoRolar alvo={{ tipo: 'pericia', nome: chave }} rolador={rolador} leitor={`Rolar ${nome}: ${sinal(bonus)}`}
                       className={`inline-block min-w-10 rounded-sm px-1 py-1 font-datilo text-base ${rolador.rolar ? 'underline decoration-tinta-600 decoration-dotted underline-offset-4' : ''}`}>
                       {sinal(bonus)}
                     </BotaoRolar>

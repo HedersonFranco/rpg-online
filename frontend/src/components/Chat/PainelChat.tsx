@@ -51,6 +51,7 @@ export function PainelChat({ salaId }: { salaId: string }) {
     try {
       await emitir('chat:enviar', { conteudo: texto })
       setTexto('')
+      document.getElementById('chat-texto')?.focus() // sem texto, o Enviar desabilita e perderia o foco
     } catch (e) {
       setErro(mensagemDeErro(e))
     } finally {
@@ -60,7 +61,8 @@ export function PainelChat({ salaId }: { salaId: string }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div role="log" aria-label="Mensagens" tabIndex={0} className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-kraft-400">
+      {/* key: o histórico que acabou de carregar nasce com a região, então só o que chega depois é lido. */}
+      <div key={estado.tipo} role="log" aria-label="Mensagens" tabIndex={0} className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-kraft-400">
         {estado.tipo === 'carregando' && <Carregando texto="Carregando mensagens..." />}
         {estado.tipo === 'erro' && <Alerta tom="arquivo" mensagem={estado.mensagem} onTentarNovamente={recarregar} />}
         {estado.tipo === 'ok' && itens.length === 0 && (

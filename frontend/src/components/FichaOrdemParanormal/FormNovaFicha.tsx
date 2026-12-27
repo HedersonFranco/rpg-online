@@ -65,7 +65,7 @@ export function FormNovaFicha({
       <h3 className={`text-3xl leading-none ${classeTituloArquivo}`}>Nova ficha</h3>
       <div>
         <label htmlFor="ficha-nome" className={classeRotulo}>Nome do personagem</label>
-        <input id="ficha-nome" required value={nome} onChange={(e) => setNome(e.target.value)} disabled={enviando} className={classeCampo} />
+        <input id="ficha-nome" autoFocus required value={nome} onChange={(e) => setNome(e.target.value)} disabled={enviando} className={classeCampo} />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>

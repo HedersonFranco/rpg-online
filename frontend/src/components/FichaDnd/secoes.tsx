@@ -54,7 +54,7 @@ export function Vida({ ficha, podeEditar, onAtualizada, rolador }: PropsSecao) {
           <input type="number" inputMode="numeric" min={0} max={999} aria-label="Pontos de Vida a aplicar" placeholder="Valor" value={valor}
             onChange={(e) => setValor(e.target.value)} className={`${classeCampo} px-1 text-center`} />
           {AJUSTES.map(({ chave, texto, titulo }) => (
-            <Botao key={chave} title={titulo} aria-label={chave === 'temporarios' ? 'Temporários' : undefined}
+            <Botao key={chave} title={titulo} aria-label={chave === 'temporarios' ? 'Temp. (pontos temporários)' : undefined}
               // Temporários em 0 apagam os que havia; dano e cura de 0 não fazem nada.
               bloqueado={!valido || (numero === 0 && chave !== 'temporarios')} ocupado={envio.pendente !== null}
               onClick={() => aplicar(chave)} className={`${classeBotaoContorno} px-1!`}>
@@ -93,7 +93,7 @@ function Morte({ ficha, podeEditar, envio, rolador }: { ficha: FichaDnd; podeEdi
         </div>
       </div>
       {estado === 'CAIDO' && rolador.rolar && (
-        <BotaoRolar alvo={{ tipo: 'morte' }} rolador={rolador} leitor="Rolar salvaguarda contra a morte"
+        <BotaoRolar alvo={{ tipo: 'morte' }} rolador={rolador} leitor="Rolar contra a morte (salvaguarda)"
           className={`${classeBotaoTinta} w-full px-2! whitespace-normal! hover:bg-tinta-700!`}>
           <Icone nome="dados" className="h-4 w-4 shrink-0" /> Rolar contra a morte
         </BotaoRolar>
@@ -140,8 +140,8 @@ export function Numeros({ ficha, podeEditar, onAtualizada, rolador }: PropsSecao
     <Secao titulo="Em jogo" envio={envio}>
       <div className="grid grid-cols-3 gap-1.5">
         <Celula rotulo="Classe de Armadura" valor={ca} destaque />
-        <BotaoRolar alvo={{ tipo: 'iniciativa' }} rolador={rolador} leitor={`Rolar iniciativa (${sinal(iniciativa)})`} className={`${classeCelula} border-tinta-900`}>
-          <span className="font-datilo text-xl leading-tight">{sinal(iniciativa)}</span>
+        <BotaoRolar alvo={{ tipo: 'iniciativa' }} rolador={rolador} leitor={`Rolar ${sinal(iniciativa)} Iniciativa`} className={`${classeCelula} border-tinta-900`}>
+          <span className="font-datilo text-xl leading-tight">{sinal(iniciativa)}</span>{' '}
           <span className="flex items-center gap-1 text-xs leading-tight text-tinta-700">
             {rolador.rolar && <Icone nome="dados" className="h-3.5 w-3.5" />}Iniciativa
           </span>
@@ -176,11 +176,11 @@ export function Atributos({ ficha, rolador }: PropsSecao) {
                 {atributo} <span className="font-datilo text-sm font-normal text-tinta-700">{ficha[atributo]}</span>
               </p>
               <BotaoRolar alvo={{ tipo: 'atributo', nome: atributo }} rolador={rolador}
-                leitor={`Rolar teste de ${nome} (modificador ${sinal(modificadores[atributo])})`} className="min-h-10 px-1 font-datilo text-2xl leading-tight">
+                leitor={`Rolar teste de ${nome}: ${sinal(modificadores[atributo])}`} className="min-h-10 px-1 font-datilo text-2xl leading-tight">
                 {sinal(modificadores[atributo])}
               </BotaoRolar>
               <BotaoRolar alvo={{ tipo: 'salvaguarda', nome: atributo }} rolador={rolador} titulo={`Salvaguarda de ${nome}`}
-                leitor={`Rolar salvaguarda de ${nome} (${sinal(bonus)}${proficiente ? ', proficiente' : ''})`}
+                leitor={`Rolar salvaguarda de ${nome}: Salv. ${sinal(bonus)}${proficiente ? ', proficiente' : ''}`}
                 className="flex min-h-9 items-center justify-center gap-1 border-t border-tinta-900/40 px-1 text-sm">
                 <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full border-2 border-tinta-900 ${proficiente ? 'bg-tinta-900' : ''}`} />
                 Salv. <span className="font-datilo">{sinal(bonus)}</span>
@@ -269,7 +269,7 @@ export function Descanso({ ficha, podeEditar, onAtualizada, rolador }: PropsSeca
       <div className="flex flex-wrap gap-1.5">
         {ficha.calculado.dadosDeVida.map(({ dado, total, gastos }) => (
           <BotaoRolar key={dado} alvo={{ tipo: 'dadoVida', dado }} rolador={rolador} bloqueado={gastos >= total}
-            leitor={`Gastar 1d${dado} de vida para se curar (${total - gastos} de ${total} disponíveis)`} titulo="Rola o dado, soma a Constituição e cura"
+            leitor={`Gastar d${dado} ${total - gastos} de ${total} disponíveis: dado de vida, cura`} titulo="Rola o dado, soma a Constituição e cura"
             className="flex min-h-10 items-center gap-2 rounded-sm border-2 border-tinta-900 px-3 text-sm">
             <span className="font-datilo text-lg">d{dado}</span> {total - gastos} de {total}
           </BotaoRolar>
@@ -308,7 +308,7 @@ export function Conjuracao({ ficha, podeEditar, onAtualizada, rolador }: PropsSe
             <span><strong>{NOME_CLASSE_DND[classe]}</strong> <span className="text-xs uppercase">({atributo})</span></span>
             <span className="flex items-center gap-2">
               <span>CD <span className="font-datilo text-base">{cd}</span></span>
-              <BotaoRolar alvo={{ tipo: 'ataqueMagico', classe }} rolador={rolador} leitor={`Rolar ataque mágico de ${NOME_CLASSE_DND[classe]} (${sinal(ataque)})`}
+              <BotaoRolar alvo={{ tipo: 'ataqueMagico', classe }} rolador={rolador} leitor={`Rolar Ataque ${sinal(ataque)}: magia de ${NOME_CLASSE_DND[classe]}`}
                 className="min-h-9 rounded-sm border-2 border-tinta-900 px-2.5">
                 Ataque <span className="font-datilo text-base">{sinal(ataque)}</span>
               </BotaoRolar>
