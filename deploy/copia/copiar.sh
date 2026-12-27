@@ -18,7 +18,9 @@ trap 'rm -f /tmp/banco.dump' EXIT
 # Sem compressão: o restic comprime e só envia os pedaços que mudaram.
 pg_dump --format=custom --compress=0 --file=/tmp/banco.dump
 restic backup /tmp/banco.dump /dados/uploads
-restic forget --group-by '' --keep-within 30d --prune
+# Os 30 dias contam da cópia mais nova, não de hoje: depois de um mês parado, a primeira cópia apagaria todas as
+# antigas. Por isso as 7 últimas ficam sempre.
+restic forget --group-by '' --keep-within 30d --keep-last 7 --prune
 restic check
 
 touch /tmp/ultima-copia

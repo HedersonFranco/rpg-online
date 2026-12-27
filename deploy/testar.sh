@@ -90,6 +90,8 @@ turn() { # sai com erro se a mensagem não for e voltar
 }
 turn -w "$senha" -e 11.22.33.20 >/dev/null || falha "a credencial da API não passou no coturn (UDP)"
 turn -t -w "$senha" -e 11.22.33.20 >/dev/null || falha "a credencial da API não passou no coturn (TCP)"
+# -y: os dois lados são clientes do coturn, como duas pessoas que só têm vídeo por ele.
+turn -y -w "$senha" >/dev/null || falha "dois participantes repassados não se alcançam"
 turn -w senha-errada -e 11.22.33.20 >/dev/null && falha "o coturn aceitou senha errada"
 for ip in 127.0.0.1 10.0.0.1 172.17.0.1 192.168.0.1 169.254.169.254 100.100.100.200; do
   tem "$(turn -w "$senha" -e "$ip" || true)" 'error 403'
@@ -115,6 +117,11 @@ entrou=$(pedir "${json[@]}" -d '{"email":"marta@teste.local","senha":"Senha-de-t
 [ -n "$entrou" ] || falha "a conta não voltou"
 tem "$(pedir -H "Authorization: Bearer $entrou" "$API/salas/$sala/mapas")" "$imagem"
 pedir "$API$imagem" | cmp - ../frontend/public/apresentacao/mesa.jpg || falha "a imagem não voltou igual"
+
+# Cópias antigas não somem quando a rotina volta depois de mais de um mês parada.
+docker compose exec -T copia sh -c 'echo x >/tmp/x && restic backup --quiet --time "2020-01-01 00:00:00" /tmp/x' >/dev/null
+docker compose exec -T copia copiar >/dev/null 2>&1 || falha "a cópia depois da antiga não terminou"
+docker compose exec -T copia restic snapshots --json | grep -q '"time":"2020-01-01' || falha "a primeira cópia nova apagou a antiga"
 ok "conta, mesa e imagem apagadas voltaram; dump com erro não virou cópia"
 
 echo "TUDO CERTO"

@@ -26,6 +26,8 @@ x-api: &api
 services:
   postgres:
     <<: *comum
+    # Só o número depois do ponto pode subir direto. De 16 para 17, o banco não abre: copie, troque aqui e em
+    # copia/Dockerfile, apague o volume do banco e restaure.
     image: postgres:16.16-alpine3.25
     mem_limit: 768m
     environment:
@@ -86,7 +88,10 @@ services:
     entrypoint: [turnserver, -c, /etc/turnserver.conf]
     command:
       - --realm=${TURN_DOMINIO}
-      - --external-ip=${SERVIDOR_IP:?preencha em deploy/.env}
+      # Público/privado, e o do próprio servidor liberado: sem isto, quando o IP público não está na placa de rede (AWS),
+      # duas pessoas que dependem deste serviço não se veem.
+      - --external-ip=${SERVIDOR_IP:?preencha em deploy/.env}/${SERVIDOR_IP_PRIVADO:-${SERVIDOR_IP}}
+      - --allowed-peer-ip=${SERVIDOR_IP_PRIVADO:-${SERVIDOR_IP}}
       - --static-auth-secret=${TURN_SECRET}
     volumes:
       - ./turnserver.conf:/etc/turnserver.conf:ro

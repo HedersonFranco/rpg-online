@@ -28,6 +28,7 @@ Fechadas por cinco agentes a pedido do Hederson: três especialistas (produto, e
 
 - **Bloqueiam o lançamento:** texto da política de privacidade (com revisão jurídica e email de contato; os fatos conferidos no código estão na descrição do [PR 12](https://github.com/HedersonFranco/rpg-online/pull/12)) e textos da apresentação, que ainda não falam da quinta edição.
 - Contratar a hospedagem e publicar. Os arquivos estão prontos em `deploy/` (27/12/2026): um servidor virtual único, com Docker Compose, HTTPS automático, API em subdomínio, Postgres sem porta pública, coturn e cópia diária cifrada para fora. Passo a passo, provedores e preços em [HOSPEDAGEM.md](HOSPEDAGEM.md). O combate fica em memória e as imagens em disco, então não serve plataforma que dorme ou multiplica processos.
+- Antes de publicar, uma revisão de segurança do `deploy/` (em 27/12/2026 ela foi interrompida e não aconteceu).
 - Testar Safari, vídeo no Firefox em outro computador, vídeo entre duas redes, ouvir o fluxo com o Narrador (roteiro no [PR 14](https://github.com/HedersonFranco/rpg-online/pull/14)) e comparar uma ficha com o C.R.I.S.
 - Perguntar ao licenciante sobre o selo num produto que também atende a quinta edição e sobre código escrito com IA.
 - Tornar o CI obrigatório para merge nas configurações do GitHub.

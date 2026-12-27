@@ -3,6 +3,8 @@
 Como pôr o site no ar num servidor só, com o que está em `deploy/`. Escrito para ser seguido na ordem.
 
 > **Antes de divulgar o endereço:** a política de privacidade e os textos da apresentação bloqueiam o lançamento (ver [DECISOES.md](DECISOES.md)). O cadastro é aberto: quem tiver o endereço cria conta, mesmo num teste só com amigos.
+>
+> **Antes de publicar:** falta uma revisão de segurança do `deploy/`. O funcionamento, a recuperação e o vídeo foram testados em 27/12/2026; a segurança não teve revisão própria.
 
 ## O que sobe
 
@@ -64,7 +66,7 @@ Use o do painel, e não só o `ufw`: o Docker abre as portas dele por cima do `u
 ## 4. Preparar o servidor
 
 1. Entre por SSH com chave, não com senha.
-2. Instale o Git e o Docker com o plugin Compose, pelo [repositório oficial do Docker](https://docs.docker.com/engine/install/).
+2. Instale o Git e o Docker com o plugin Compose, pelo [repositório oficial do Docker](https://docs.docker.com/engine/install/). Se não entrar como `root`, ponha `sudo` na frente dos comandos `docker` e `bash` deste guia.
 3. Baixe o projeto e crie o arquivo de configuração:
 
 ```bash
@@ -80,7 +82,7 @@ chmod 600 .env
 openssl rand -hex 32
 ```
 
-5. Preencha o resto com `nano .env`. Cada linha tem a explicação em cima.
+5. Preencha o resto com `nano .env`. Cada linha tem a explicação em cima. Rode `ip -4 addr`: se o IP público não aparecer ali (na AWS não aparece), preencha também `SERVIDOR_IP_PRIVADO`; sem isso, parte dos vídeos não conecta.
 6. **Guarde uma cópia do `.env` fora do servidor**, num gerenciador de senhas. Sem `COPIA_SENHA`, as cópias de segurança não abrem nunca mais.
 
 `COPIA_AVISO_URL` é opcional, mas recomendo: um serviço de monitoramento de tarefas manda email quando a cópia do dia não acontece. Sem ele, a falha só aparece para quem entra no servidor.
@@ -100,6 +102,15 @@ curl https://api.seudominio.com.br/health
 
 O segundo tem de responder `{"status":"ok"}`.
 
+**Se passar de 10 minutos ou der erro**, veja o motivo em outro terminal, na mesma pasta:
+
+```bash
+docker compose logs --tail 30 migracao api copia web
+```
+
+- **Cópia:** com chave ou endereço errado, a espera passa de 13 minutos antes do erro. O site sobe mesmo assim. Corrija o `.env` e repita o comando do começo do passo; se o armazenamento só tinha caído, rode `docker compose exec copia copiar`.
+- **HTTPS que não sai:** confira o DNS (passo 2) e as portas (passo 3) e rode `docker compose restart web`.
+
 **Teste antes de chamar alguém:** crie uma conta, uma mesa, envie um mapa e ligue a câmera com outra pessoa **em outra rede** (uma no wifi, outra no 4G). Esse é o único critério da Etapa 10 que nunca foi verificado.
 
 ## Dia a dia
@@ -113,7 +124,7 @@ Tudo dentro de `rpg-online/deploy`.
 | Copiar agora | `docker compose exec copia copiar` |
 | Listar as cópias / voltar para uma | `bash restaurar.sh` / `bash restaurar.sh ID` |
 | Gerar senha nova para quem esqueceu | `docker compose exec api npx tsx scripts/redefinir-senha.ts email@exemplo.com` |
-| Ver erros | `docker compose logs --tail 50 api copia` |
+| Ver erros | `docker compose logs --tail 50 migracao api copia web` |
 | Liberar espaço das construções antigas | `docker builder prune` |
 
 - Atualize fora do horário das mesas: a API reinicia, os jogadores reconectam sozinhos e **o combate em andamento se perde** (a tela avisa).
@@ -122,17 +133,26 @@ Tudo dentro de `rpg-online/deploy`.
 
 ## Se o servidor se perder
 
-Contrate outro, refaça os passos 2 a 5 com o **mesmo `.env`** (trocando `SERVIDOR_IP`) e volte os dados com `bash restaurar.sh ID`. Escolha o ID pela data e pelo tamanho: a cópia mais recente será a do banco vazio que acabou de nascer.
+Contrate outro e refaça os passos 2 a 4 com o **mesmo `.env`** (trocando `SERVIDOR_IP`). **Não rode o passo 5:** ele faria uma cópia do banco vazio, e isso começaria a empurrar as cópias boas para fora. No lugar dele, volte os dados, o que também põe o site no ar:
+
+```bash
+docker compose build
+bash restaurar.sh
+bash restaurar.sh ID
+```
+
+O segundo comando lista as cópias; use no terceiro o ID da mais recente.
 
 ## O que saber para a política de privacidade
 
-- As cópias guardam os dados por 30 dias, cifrados. Quem apaga a conta some do site na hora e das cópias em até 30 dias.
+- As cópias guardam os dados por 30 dias, cifrados. Quem apaga a conta some do site na hora e das cópias em até 30 dias (as 7 últimas ficam mesmo mais velhas, se as cópias pararem).
 - O servidor não grava registro de acesso (IP e horário das visitas). Pergunte na revisão jurídica se o Marco Civil exige guardá-lo no seu caso.
 - Com o `coturn` no ar, o vídeo não consulta mais o Google. As pessoas da mesa ainda podem ver o IP umas das outras.
 
 ## Limites conhecidos
 
 - O vídeo pelo `coturn` usa a porta 3478, sem TLS. Rede de empresa que só libera a 443 pode ficar sem vídeo; mapa, chat e fichas funcionam.
+- Trocar o Postgres 16 por 17 exige copiar, apagar o volume do banco e restaurar (comentário no `compose.yml`).
 - Cabem perto de 8 mesas cheias com todo o vídeo repassado (estimativa pela quantidade de portas, não medido). A maioria das conexões é direta e não passa por ele.
 - Voltar o código para uma versão anterior não desfaz mudança no banco: aí é preciso restaurar também os dados. O `atualizar.sh` explica.
 
