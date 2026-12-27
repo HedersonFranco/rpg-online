@@ -58,7 +58,8 @@ Escolhidos medindo: mesa de teste com N itens, API local e build de produção n
 
 | Item | Limite | O que pesou na escolha |
 |---|---|---|
-| Mapas | 10 por mesa | Disco: até 10MB cada (100MB por mesa, 300MB por dono). A lista de Mapas baixa cada imagem inteira. |
+| Imagens | 150MB por mesa (27/12/2026) | Disco do servidor: até 450MB por dono, contra cerca de 1,8GB antes. Soma mapas, montarias e fotos de ficha e NPC. |
+| Mapas | 10 por mesa | Até 10MB cada. A lista de Mapas baixa cada imagem inteira. |
 | Tokens | 100 por mapa (montaria conta) | Arrastar refaz o mapa a cada movimento: 80 tokens = 4,5 ms (p90), 160 = 4,9 ms, 320 = 9,8 ms com picos de 20 ms (passa do quadro de 16,7 ms). 100 deixa folga para máquina 2–3× mais lenta. |
 | Agentes | 40 por mesa | A mesa baixa todas as fichas ao abrir: 40 com 15 entradas = 774 KB (0,6 s a 10 Mbps); 80 = 1,5 MB. |
 | Entradas | 100 por ficha (os 4 tipos somados) | A ficha inteira vai para a mesa a cada clique: 100 entradas no tamanho máximo = 438 KB (+1 Vida em 102 ms local); 400 = 1,7 MB (208 ms local, +1,4 s a 10 Mbps). |
@@ -68,6 +69,7 @@ Escolhidos medindo: mesa de teste com N itens, API local e build de produção n
 
 - **Sem furo por pedidos simultâneos:** contar e criar ficam numa transação com trava do Postgres por mesa/mapa/ficha (`criarNoLimite`) — 16 envios de mapa ao mesmo tempo → exatamente 10. O "3 mesas por dono" também furava assim; passou a usar a mesma trava.
 - **Mapa e montaria conferem permissão e vaga antes do upload:** quem não pode, ou a mesa cheia, não chega a mandar o arquivo à memória do servidor. O upload de mapa também limita campos e partes, como o de montaria.
+- **Espaço (27/12/2026):** `garantirEspaco()` soma o tamanho real dos arquivos no disco, com a trava da mesa; não há contador para sair do lugar. Tabela nova com imagem entra em `imagensDaMesa()` (`lib/limites.ts`), que também é a lista do que se apaga com a mesa.
 - Mesa que já passou de um limite (criada antes dele) fica como está; só não cria mais.
 - **Índices por mesa** (migration `indices_por_mesa`): a contagem do limite não varre a tabela, e o histórico do chat com 200 mil mensagens no banco caiu de 386 ms para 20 ms (p90).
 - **Nomes até 100 caracteres (12/11/2026):** mesa, agente (nome, origem, trilha), NPC, pasta, mapa e objeto no mapa — `nomeObrigatorio()` em `lib/limites.ts`, que também transforma tipo errado em `400` (antes, `nome: 123` dava `500`). Atributos do NPC até 4000. Sem teto, um nome de 100 KB iria para todos da mesa em cada lista e em cada token.
@@ -139,7 +141,7 @@ Escolhidos medindo: mesa de teste com N itens, API local e build de produção n
 | Participantes por sala (v1) | 6 (1 mestre + 5 jogadores) |
 | Navegadores | Chrome 120+, Firefox 120+, Safari 17+, Edge 120+ |
 | Tema | **Escuro é o padrão.** Tema claro é pós-lançamento. Identidade visual "Dossiê de caso" (decisão de 28/09/2026 — o violeta deixou de ser obrigatório), ver `DESIGN.md`. |
-| Expiração do JWT | 24h (sem refresh token na v1 — relogin) |
+| Expiração do JWT | 24h (sem refresh token na v1 — relogin); trocar a senha encerra antes |
 | Rate limit em `/auth` | 10 tentativas/min por IP → 429 |
 | Upload de mapa | máx. 10MB; avatar máx. 2MB |
 | Reconexão de socket | automática em até 30s |
@@ -165,7 +167,8 @@ Escolhidos medindo: mesa de teste com N itens, API local e build de produção n
 - **Login com tempo igual (12/11/2026):** email inexistente também roda o bcrypt (contra um hash falso), senão a resposta mais rápida entregava quem tem conta. O cadastro ainda diz "Email já cadastrado" — esconder isso exigiria confirmação por email, fora da v1.
 - **Postgres só em `127.0.0.1` (12/11/2026):** a senha do `docker-compose.yml` é pública (está no repositório), então a porta não escuta na rede. Em produção, senha própria.
 - **Checklist da senha (decisão de 21/10/2026):** além dos 8 a 72 bytes, uma maiúscula, uma minúscula, um número e um símbolo (`faltasNaSenha()` em `usuario.service.ts`, que é quem barra; o `400` diz o que falta). O cadastro mostra o checklist ao vivo (✓/✗, o que faltar fica em vermelho depois de tentar enviar) e tem "Mostrar". O Hederson escolheu o checklist clássico no lugar da linha NIST/OWASP (só tamanho + bloquear senhas comuns) — não trocar sem pedir. Vale só para senha nova.
-- **Conta (24/12/2026):** tela `/conta`, aberta pelo nome da pessoa em "Suas mesas". `DELETE /auth/me { senha }` apaga a conta: as mesas da pessoa somem; nas dos outros, inclusive nas que ela já deixou, fichas (sem a foto) e montarias passam para o dono da mesa, e as mensagens são apagadas. `PATCH /auth/me/senha { senhaAtual, senhaNova }` troca a senha; sessões abertas seguem por até 24h. As duas dividem o limite de 10/min com o login. Senha errada ali é `400`, nunca `401`: `401` com token encerra a sessão na tela. Conta apagada: `/auth/me` responde `401`. **Tabela nova com chave para `Usuario` precisa entrar em `apagarUsuario()`** (`usuario.service.ts`), senão a conta não apaga (`409`).
+- **Conta (24/12/2026):** tela `/conta`, aberta pelo nome da pessoa em "Suas mesas". `DELETE /auth/me { senha }` apaga a conta: as mesas da pessoa somem; nas dos outros, inclusive nas que ela já deixou, fichas (sem a foto) e montarias passam para o dono da mesa, e as mensagens são apagadas. `PATCH /auth/me/senha { senhaAtual, senhaNova }` troca a senha e devolve `{ token }`: só quem trocou continua dentro. As duas dividem o limite de 10/min com o login. Senha errada ali é `400`, nunca `401`: `401` com token encerra a sessão na tela. Conta apagada: `/auth/me` responde `401`. **Tabela nova com chave para `Usuario` precisa entrar em `apagarUsuario()`** (`usuario.service.ts`), senão a conta não apaga (`409`).
+- **Sessões e "Esqueci a senha" (27/12/2026):** o JWT leva `sessao`, conferida no banco a cada pedido e no socket (`lib/sessao.ts`); trocar a senha soma 1 e derruba todas as outras sessões na hora, com o socket junto. `POST /auth/esqueci-senha { email }` responde sempre igual, exista ou não a conta; o link vai por email, vale 1 h e uma vez, sem tabela (a chave dele depende da senha atual). `POST /auth/redefinir-senha { token, senhaNova }`. No máximo um email a cada 2 minutos por conta. Envio por SMTP (`SMTP_URL` + `EMAIL_REMETENTE`); sem elas, produção responde `503` e resta o script.
 - **NPC e Pasta são ferramentas do mestre**: leitura e escrita exigem papel `MESTRE` (NPC não tem dono, então "propriedade" não se aplica). Jogador → 403. Quando tokens de NPC aparecerem no mapa (Etapa 10), o que o jogador enxerga do NPC é decisão daquela etapa.
 
 ---

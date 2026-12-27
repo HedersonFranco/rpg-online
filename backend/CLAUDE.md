@@ -50,6 +50,7 @@ Contrato e regras em `docs/DND.md`. O que não se vê de fora:
 
 ## Banco de dados — decisões de design
 
+- **Imagem nova = `semOrfao()` + `garantirEspaco()`** (27/12/2026): grava o arquivo, depois o banco numa transação; se ela falhar ou o teto de 150MB barrar, o arquivo sai do disco.
 - **Limite por mesa = `criarNoLimite()` (`lib/limites.ts`, 05/11/2026):** conta e cria na mesma transação, com `pg_advisory_xact_lock(hashtext(chave))`. Contar fora da transação fura com pedidos simultâneos (o "3 mesas por dono" furava). A coluna contada precisa de `@@index` — o Postgres não indexa chave estrangeira sozinho.
 - **`travar(tx, chave)`** (mesmo arquivo, 12/11/2026) é a trava de `criarNoLimite` sozinha, para outras corridas de "confere e depois grava": mover pasta (`pastas:<salaId>`, senão A→B e B→A fecham um ciclo) e entrar por convite × remover/banir (`membros:<salaId>`). Precisa de transação interativa (`prisma.$transaction(async (tx) => …)`), não a de lista.
 - **`nomeObrigatorio(valor, mensagem)`** (mesmo arquivo): todo nome que o usuário digita passa por ela — texto, aparado, de 1 a 100 caracteres, senão `400`.
@@ -126,7 +127,9 @@ backend/
     ├── lib/
     │   ├── prisma.ts
     │   ├── jwt.ts
-    │   └── armazenamento.ts ← salvarArquivo(), detecção de tipo pelos bytes
+    │   ├── sessao.ts        ← lerSessao(): o token vale? (REST e socket)
+    │   ├── email.ts         ← enviarEmail(), por SMTP
+    │   └── armazenamento.ts ← salvarArquivo(), semOrfao(), detecção de tipo pelos bytes
     └── generated/prisma/   ← gerado pelo Prisma, não editar nem versionar
 ```
 
@@ -134,7 +137,7 @@ Cada módulo em `modules/` tem `<modulo>.controller.ts`, `<modulo>.service.ts`, 
 
 **Encerramento (27/12/2026, `server.ts`):** SIGTERM/SIGINT derrubam os WebSockets, esperam os pedidos em andamento, fecham o banco e saem com 0; passou de 10 s, sai com 1. A API precisa ser o processo que recebe o sinal (`node dist/server.js`, sem `npm start`). No Windows o sinal mata sem avisar: esses testes só rodam no Linux (CI).
 
-**Senha esquecida:** `npx tsx scripts/redefinir-senha.ts <email>`, em `backend/` no servidor, gera uma senha nova e a mostra uma vez.
+**Senha esquecida:** `npx tsx scripts/redefinir-senha.ts <email>`, em `backend/` no servidor, gera uma senha nova, mostra-a uma vez e encerra as sessões da pessoa (mesa aberta cai em até 15 s). Para quando o email não está ligado ou não chega.
 
 ---
 
@@ -149,7 +152,8 @@ PORT=3333
 `CORS_ORIGIN`: endereços do site, separados por vírgula, sem barra no fim. Obrigatória com `NODE_ENV=production`; fora dela, ausente = aberto. Vale para `cors()`, Socket.IO e PeerJS (que tem CORS próprio). Não protege WebSocket: lá é o token.
 `TRUST_PROXY`: quantos proxies há na frente (0 por padrão). De menos, todos dividem o limite de `/auth`; de mais, dá para forjar o IP. `true` não é aceito.
 `TURN_URL` + `TURN_SECRET` (27/12/2026): a API gera uma credencial de 24 h por pessoa, no formato `use-auth-secret` do coturn. `TURN_USERNAME`/`TURN_CREDENTIAL` não existem mais.
-Validação em `lib/ambiente.ts` (funções puras), lida uma vez em `server.ts`. Lista completa no `.env.example`.
+`SMTP_URL` + `EMAIL_REMETENTE` (27/12/2026): "Esqueci a senha". As duas ou nenhuma. Sem elas, fora de produção o link sai no console. O link usa a primeira origem de `CORS_ORIGIN`.
+Validação em `lib/ambiente.ts` (funções puras), lida uma vez na partida. Lista completa no `.env.example`.
 
 **Testes de API** em `backend/testes/`: comece por `apoio.ts`, que explica o uso no topo. Crie usuários com `criarUsuario()`, não pelo cadastro: `/auth` só aceita 10 por minuto por IP.
 
