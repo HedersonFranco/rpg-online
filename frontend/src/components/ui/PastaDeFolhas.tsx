@@ -23,7 +23,7 @@ export function PastaDeFolhas<T extends string>({ lado, folhas, ativa, onEscolhe
   comoNavegacao?: boolean
 }) {
   const esquerda = lado === 'esquerda'
-  const Recipiente = comoNavegacao ? 'nav' : 'div'
+  const Recipiente = comoNavegacao ? 'nav' : 'aside'
   return (
     <Recipiente aria-label={rotulo}
       className={`relative z-20 w-[72px] shrink-0 bg-arquivo-900 ${esquerda ? 'border-r' : 'border-l'} border-arquivo-700`}>
@@ -37,8 +37,9 @@ export function PastaDeFolhas<T extends string>({ lado, folhas, ativa, onEscolhe
         {folhas.map(({ chave, rotulo: nome, icone }) => {
           const eAtiva = chave === ativa
           return (
-            <li key={chave} className="relative h-12">
-              <button type="button" onClick={() => onEscolher(chave)}
+            // Do lado direito, escolher uma folha abre o painel e ela some: o foco vai para a aba de mesmo nome.
+            <li key={chave} data-reserva={`painel-aba-${chave}`} className="relative h-12">
+              <button type="button" id={`folha-${chave}`} onClick={() => onEscolher(chave)}
                 aria-current={comoNavegacao && eAtiva ? 'page' : undefined}
                 // O botão inteiro desliza (não só o desenho), senão o mouse perde a folha no meio do caminho.
                 className={`group absolute top-0 h-12 w-[208px] transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none focus-visible:outline-none ${esquerda ? `-left-[136px] ${eAtiva ? 'translate-x-2' : ''} ${DESLIZE}` : `-right-[136px] ${eAtiva ? '-translate-x-2' : ''} ${DESLIZE_DIR}`}`}>

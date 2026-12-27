@@ -5,7 +5,8 @@ import { api, mensagemDeErro } from '../../services/api'
 import { NEX_TIERS, NOME_CLASSE, type Ficha, type TipoEntrada } from '../../services/tipos'
 import { Alerta, Spinner } from '../ui/Feedback'
 import { Abas, type Aba } from '../ui/Abas'
-import { BilheteRolagem } from '../Chat/BilheteRolagem'
+import { AnuncioDaRolagem, BilheteRolagem } from '../Chat/BilheteRolagem'
+import { Botao } from '../FichaDnd/pecas'
 import { Folha } from '../ui/arquivo'
 import { FotoColada } from '../ui/FotoColada'
 import { Icone } from '../ui/Icone'
@@ -77,6 +78,9 @@ export function VisaoFicha({
     ? { entradaId: teste.entradaDaUltima, rolagem: teste.ultima, erro: teste.erro, dispensar: teste.dispensar }
     : null
 
+  // scroll-mb: quem anda pelo teclado não para com o foco escondido atrás do bilhete.
+  const bilheteNoPe = (teste.ultima || teste.erro) && !naArma
+
   async function enviar(campo: Recurso | 'nex' | 'defesa', corpo: Record<string, number>) {
     setErro(null)
     setPendente(campo)
@@ -97,7 +101,8 @@ export function VisaoFicha({
   return (
     // @container: o painel tem largura ajustável (320–560px) — as divisórias e a Defesa se ajustam
     // à largura da FOLHA, não da janela. Abaixo de 18.5rem de conteúdo, "Equipamentos" não cabe em 3 colunas.
-    <Folha className="@container space-y-6 p-4 sm:p-4">
+    <Folha reserva={`ficha-${ficha.id}-aba-${aba}`} className={`@container space-y-6 p-4 sm:p-4 ${bilheteNoPe ? '[&_:is(button,input,select,textarea)]:scroll-mb-32' : ''}`}>
+      <AnuncioDaRolagem rolagem={teste.ultima} />
       <div className="flex items-center gap-3">
         <FotoColada nome={ficha.nome} url={ficha.avatarUrl} caminho={`/fichas/${ficha.id}/avatar`} podeEditar={podeEditar}
           onSalvo={({ ficha: atualizada }: { ficha: Ficha }) => onAtualizada(atualizada)} onErro={setErroFoto} className="h-16 w-14 text-2xl" />
@@ -144,7 +149,7 @@ export function VisaoFicha({
           const maximo = maximoDe(ficha, chave)
           const acima = atual > maximo
           const teto = passaDoMaximo ? TETO_RECURSO : maximo
-          const bloqueado = pendente !== null
+          const ocupado = pendente !== null // Botao: o foco do teclado fica no −/+ enquanto salva
           return (
             <div key={chave}>
               <div className="mb-1.5 flex items-baseline justify-between gap-2">
@@ -160,16 +165,16 @@ export function VisaoFicha({
               </div>
               <div className="flex items-center gap-1.5">
                 {podeEditar && passo5 && (
-                  <button type="button" aria-label={`Diminuir 5 de ${rotulo}`} title={`−5 de ${rotulo}`} onClick={() => ajustar(chave, -5, teto)}
-                    disabled={bloqueado || atual <= 0} className={`${classeBotaoIconeFolha} font-datilo text-sm`}>
+                  <Botao aria-label={`Diminuir 5 de ${rotulo}`} title={`−5 de ${rotulo}`} onClick={() => ajustar(chave, -5, teto)}
+                    ocupado={ocupado} bloqueado={atual <= 0} className={`${classeBotaoIconeFolha} font-datilo text-sm`}>
                     −5
-                  </button>
+                  </Botao>
                 )}
                 {podeEditar && (
-                  <button type="button" aria-label={`Diminuir ${rotulo}`} onClick={() => ajustar(chave, -1, teto)}
-                    disabled={bloqueado || atual <= 0} className={classeBotaoIconeFolha}>
+                  <Botao aria-label={`Diminuir ${rotulo}`} onClick={() => ajustar(chave, -1, teto)}
+                    ocupado={ocupado} bloqueado={atual <= 0} className={classeBotaoIconeFolha}>
                     <Icone nome="menos" className="h-4 w-4" />
-                  </button>
+                  </Botao>
                 )}
                 {/* Acima do máximo: barra cheia com tracejado de tinta por cima (o excedente não cabe na régua). */}
                 <div className="relative h-3 min-w-6 flex-1 overflow-hidden rounded-[2px] bg-papel-300/70" aria-hidden="true">
@@ -177,16 +182,16 @@ export function VisaoFicha({
                   {acima && <div className="absolute inset-0 bg-[repeating-linear-gradient(135deg,transparent_0_4px,rgb(255_255_255/0.45)_4px_6px)]" />}
                 </div>
                 {podeEditar && (
-                  <button type="button" aria-label={`Aumentar ${rotulo}`} onClick={() => ajustar(chave, 1, teto)}
-                    disabled={bloqueado || atual >= teto} className={classeBotaoIconeFolha}>
+                  <Botao aria-label={`Aumentar ${rotulo}`} onClick={() => ajustar(chave, 1, teto)}
+                    ocupado={ocupado} bloqueado={atual >= teto} className={classeBotaoIconeFolha}>
                     <Icone nome="mais" className="h-4 w-4" />
-                  </button>
+                  </Botao>
                 )}
                 {podeEditar && passo5 && (
-                  <button type="button" aria-label={`Aumentar 5 de ${rotulo}`} title={`+5 de ${rotulo}`} onClick={() => ajustar(chave, 5, teto)}
-                    disabled={bloqueado || atual >= teto} className={`${classeBotaoIconeFolha} font-datilo text-sm`}>
+                  <Botao aria-label={`Aumentar 5 de ${rotulo}`} title={`+5 de ${rotulo}`} onClick={() => ajustar(chave, 5, teto)}
+                    ocupado={ocupado} bloqueado={atual >= teto} className={`${classeBotaoIconeFolha} font-datilo text-sm`}>
                     +5
-                  </button>
+                  </Botao>
                 )}
               </div>
             </div>
@@ -213,9 +218,9 @@ export function VisaoFicha({
           {aba === 'inventario' && <AbaInventario ficha={ficha} podeEditar={podeEditar} onAtualizada={onAtualizada} />}
         </div>
       </div>
-      {(teste.ultima || teste.erro) && !naArma && (
+      {bilheteNoPe && (
         // Fica grudado no pé do painel enquanto se rola a lista: o resultado aparece onde a pessoa está.
-        <div className="sticky bottom-2 z-10" aria-live="polite">
+        <div className="sticky bottom-2 z-10">
           {teste.erro ? <Alerta tom="papel" mensagem={teste.erro} /> : teste.ultima && <BilheteRolagem rolagem={teste.ultima} onFechar={teste.dispensar} />}
         </div>
       )}

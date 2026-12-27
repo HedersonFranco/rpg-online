@@ -77,7 +77,7 @@ export function PentagonoAtributos({ atributos, onRolar, rolando = null }: {
           ? {
               role: 'button',
               tabIndex: rolando === null ? 0 : -1,
-              'aria-label': `Rolar ${nome} ${valor} (${valor > 0 ? `${valor}d20, fica com o melhor` : '2d20, fica com o pior'})`,
+              'aria-label': `Rolar ${nome}, ${valor} ${sigla} (${valor > 0 ? `${valor}d20, fica com o melhor` : '2d20, fica com o pior'})`,
               'aria-disabled': rolando !== null,
               onClick: () => rolando === null && onRolar(chave),
               onKeyDown: (e: KeyboardEvent<SVGGElement>) => {
@@ -92,14 +92,14 @@ export function PentagonoAtributos({ atributos, onRolar, rolando = null }: {
           <g key={chave} {...interativo}>
             {onRolar && (
               // Anel de foco/hover: o mesmo traço de tinta, um pouco fora do círculo.
-              <circle cx={x} cy={y} r={RAIO_ATRIBUTO + 5} fill="none" className="stroke-tinta-900 opacity-0 transition-opacity group-hover:opacity-40 group-focus-visible:opacity-100 motion-reduce:transition-none" strokeWidth={2} strokeDasharray="4 3" />
+              <circle cx={x} cy={y} r={RAIO_ATRIBUTO + 5} fill="none" className="stroke-tinta-900 opacity-0 transition-opacity group-hover:opacity-40 group-focus-visible:opacity-100 forced-colors:stroke-[Highlight] motion-reduce:transition-none" strokeWidth={2} strokeDasharray="4 3" />
             )}
             <circle cx={x} cy={y} r={RAIO_ATRIBUTO} className={`fill-papel-50 stroke-tinta-900 ${rolando === `atributo:${chave}` ? 'animate-pulse motion-reduce:animate-none' : ''}`} strokeWidth={2.5} />
             <circle cx={x} cy={y} r={RAIO_ATRIBUTO - 5} fill="none" className="stroke-tinta-600" strokeWidth={1} />
             <text x={x} y={y + 8} textAnchor="middle" className="fill-tinta-900"
               style={{ ...CONDENSADO, fontSize: 30, fontWeight: 800 }}>
               {atributos[chave]}
-            </text>
+            </text>{' '}
             <text x={x} y={y + 25} textAnchor="middle" className="fill-tinta-700"
               style={{ ...CONDENSADO, fontSize: 13, fontWeight: 700, letterSpacing: 1.5 }}>
               {sigla}

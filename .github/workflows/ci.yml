@@ -15,7 +15,7 @@ jobs:
     defaults:
       run:
         working-directory: backend
-    services:
+    services: &banco
       postgres:
         image: postgres:16-alpine
         env:
@@ -29,7 +29,7 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-    env:
+    env: &ambiente
       # Valores de mentira: só existem neste trabalho, com um banco que some no fim.
       DATABASE_URL: postgresql://ci:ci@localhost:5432/rpg_teste_ci?schema=public
       JWT_SECRET: segredo-de-mentira-so-para-o-ci-0123456789
@@ -67,3 +67,35 @@ jobs:
       - run: npm run build
         env:
           VITE_API_URL: https://api.exemplo.com
+
+  # Teste de tela: mestre e jogador numa mesa, com o backend e o build do frontend no ar.
+  tela:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services: *banco
+    env: *ambiente
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - run: npm ci
+        working-directory: backend
+      - run: npx prisma generate && npx prisma migrate deploy && npx prisma db seed
+        working-directory: backend
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run test:e2e
+        working-directory: frontend
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: teste-de-tela
+          path: frontend/playwright-report
+          retention-days: 7

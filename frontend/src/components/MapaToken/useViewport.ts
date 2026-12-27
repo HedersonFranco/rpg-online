@@ -6,6 +6,10 @@ export type Visao = { x: number; y: number; escala: number }
 
 const ESCALA_MIN = 0.1
 const ESCALA_MAX = 5
+// Entre a borda da área e o token trazido à vista pelo teclado: à esquerda ficam as ferramentas.
+// O mesmo, à direita e embaixo, é o scroll-m do token (TokenNoMapa).
+const FOLGA_ESQUERDA = 72
+const FOLGA_TOPO = 8
 const limitar = (e: number) => Math.min(ESCALA_MAX, Math.max(ESCALA_MIN, e))
 
 type Ponto = { x: number; y: number }
@@ -65,6 +69,17 @@ export function useViewport(container: RefObject<HTMLDivElement | null>) {
     el.addEventListener('scroll', aoRolarPorDentro)
     return () => el.removeEventListener('scroll', aoRolarPorDentro)
   }, [container])
+
+  // À esquerda e acima o navegador não rola (não há rolagem negativa): o mapa anda até o token aparecer.
+  // Só com o foco do teclado: num token cortado pela borda, o clique não pode mexer no mapa.
+  function trazerParaDentro(alvo: Element) {
+    const area = container.current?.getBoundingClientRect()
+    if (!area || !alvo.matches(':focus-visible')) return
+    const r = alvo.getBoundingClientRect()
+    const dx = Math.max(0, area.left + FOLGA_ESQUERDA - r.left)
+    const dy = Math.max(0, area.top + FOLGA_TOPO - r.top)
+    if (dx || dy) setVisao((v) => ({ ...v, x: v.x + dx, y: v.y + dy }))
+  }
 
   // A área mudou de tamanho (divisão da mesa, painel recolhido, tela cheia): o mapa acompanha na mesma
   // proporção e com o mesmo ponto no centro. Voltar à divisão anterior volta à vista anterior.
@@ -159,6 +174,7 @@ export function useViewport(container: RefObject<HTMLDivElement | null>) {
     ajustar,
     telaParaMapa,
     relativo,
+    trazerParaDentro,
     manipuladores: { onPointerDown: aoPressionar, onPointerMove: aoMover, onPointerUp: aoSoltar, onPointerCancel: aoSoltar },
   }
 }

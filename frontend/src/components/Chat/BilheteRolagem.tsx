@@ -16,6 +16,16 @@ function HexagonoD20({ quantidade }: { quantidade: number }) {
   )
 }
 
+// O resultado para o leitor de tela. Fica sempre na ficha: uma região que nasce junto com o bilhete não é anunciada.
+// `key`: duas rolagens com o mesmo resultado são dois anúncios.
+export function AnuncioDaRolagem({ rolagem }: { rolagem: Rolagem | null }) {
+  return (
+    <p role="status" className="sr-only">
+      {rolagem && <span key={rolagem.id}>{rolagem.rotulo}: {rolagem.total}{rolagem.ameacaCritico && ', ameaça de crítico'}{rolagem.natural && (rolagem.natural === 'critico' ? ', crítico' : ', falha crítica')}</span>}
+    </p>
+  )
+}
+
 // Rolagem: um bilhete de papel com o resultado (quem rolou é o servidor). Usado no chat e na ficha.
 // Da ficha, a primeira linha é compacta ("INV (INT) · Franco" ⬡3 +5); o nome por extenso fica no título
 // e no leitor de tela. Rolagem livre continua dizendo quem rolou e a expressão.

@@ -3,6 +3,7 @@ import { useSalaSocket } from '../../hooks/useSocket'
 import { mensagemDeErro } from '../../services/api'
 import type { Sistema } from '../../services/tipos'
 import { Carimbo } from '../ui/arquivo'
+import { Botao } from '../FichaDnd/pecas'
 import { useConfirmar } from '../ui/confirmacaoContext'
 import { Icone } from '../ui/Icone'
 import { classeBotaoArquivo, classeBotaoKraft, condensado } from '../ui/estilosArquivo'
@@ -47,12 +48,12 @@ export function BarraTurno({ salaId, usuarioId, souMestre, sistema }: { salaId: 
   return (
     // O turno não encolhe abaixo dos botões e do próximo da fila (min-w-28; contain-inline-size: o resto dela
     // não pede largura). Quem cede são as fotos; sozinho na linha e sem espaço (max-w-full), o nome da vez.
-    <section aria-label="Turno" className={`flex max-w-full basis-0 items-center justify-end gap-3 ${combate ? 'grow-2' : 'grow'}`}>
+    <section aria-label="Turno" data-reserva="botao-rolagem" className={`flex max-w-full basis-0 items-center justify-end gap-3 ${combate ? 'grow-2' : 'grow'}`}>
       {combate && ativo ? (
         <>
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <div className="textura-fibra flex min-w-0 items-center gap-3 rounded-[2px] bg-papel-50 px-3 py-1.5 text-tinta-900 shadow-[0_1px_2px_rgb(0_0_0/0.25)]">
-              <p className="min-w-0 max-w-44 whitespace-nowrap @min-[56.25rem]:@max-[64rem]:max-w-32" aria-live="polite">
+              <p className="min-w-0 max-w-44 whitespace-nowrap @min-[56.25rem]:@max-[64rem]:max-w-32">
                 <span className={`block text-xs font-bold tracking-[0.12em] text-tinta-700 uppercase ${condensado}`}>Rodada {combate.rodada} · vez de</span>
                 <span title={ativo.nome} className={`block truncate text-lg leading-tight font-extrabold ${condensado}`}>{ativo.nome}</span>
                 <span className="block font-datilo text-xs text-tinta-700">iniciativa {ativo.iniciativa}</span>
@@ -70,11 +71,11 @@ export function BarraTurno({ salaId, usuarioId, souMestre, sistema }: { salaId: 
               </ol>
             )}
           </div>
-          <button type="button" disabled={!podeEncerrar || enviando} className={classeBotaoKraft}
+          <Botao bloqueado={!podeEncerrar} ocupado={enviando} className={classeBotaoKraft}
             title={podeEncerrar ? undefined : 'Só quem está na vez ou o mestre encerram o turno'}
             onClick={() => acao('turno:encerrar', { indiceAtivo: combate.indiceAtivo, rodada: combate.rodada })}>
             Encerrar turno
-          </button>
+          </Botao>
           {souMestre && (
             <button type="button" onClick={finalizar} disabled={enviando} className={classeBotaoArquivo}>
               Finalizar
@@ -93,7 +94,7 @@ export function BarraTurno({ salaId, usuarioId, souMestre, sistema }: { salaId: 
       )}
       {erro && <p role="alert" className="max-w-56 text-xs text-carimbo-300">{erro}</p>}
       <div className="relative">
-        <button type="button" onClick={() => setRolagemAberta((a) => !a)} aria-expanded={rolagemAberta} title="Rolagem" className={classeBotaoArquivo}>
+        <button type="button" id="botao-rolagem" onClick={() => setRolagemAberta((a) => !a)} aria-expanded={rolagemAberta} title="Rolagem" className={classeBotaoArquivo}>
           <Icone nome="dados" className="h-4 w-4" /> <span className={combate ? '@max-[45rem]:sr-only' : ''}>Rolagem</span>
         </button>
         {rolagemAberta && <PainelRolagem souMestre={souMestre} sistema={sistema} onFechar={() => setRolagemAberta(false)} />}
