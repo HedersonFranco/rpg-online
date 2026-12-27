@@ -179,9 +179,9 @@ motor de cálculo para NPCs; outros sistemas além de Ordem Paranormal e da quin
 ## 6. Pendências para o lançamento
 
 1. **Textos da página de apresentação** reescritos pelo autor (a primeira versão foi escrita com IA — RS03).
-2. **Vídeo entre redes diferentes**: configurar um servidor TURN de produção e testar com dois dispositivos (RF36).
+2. **Vídeo entre redes diferentes**: com o site hospedado (o coturn já está no `deploy/`), testar com dois dispositivos (RF36).
 3. **Firefox e Safari** (RNF05): no Firefox falta só o vídeo, num computador em que ele reúna candidatos ICE; no Safari, o fluxo principal inteiro, num Mac ou iPhone.
 4. **Conferir uma ficha contra o C.R.I.S.** (Etapa 6), manualmente.
 5. **Ficha de RPG II** (RF27), quando o playtest publicar a criação de personagem.
 6. **Licenças juntas:** perguntar ao licenciante de Ordem Paranormal se o selo da Licença da Comunidade pode ficar na capa de um produto que também atende a quinta edição.
-7. Produção: restringir o CORS (hoje aceita qualquer origem), publicar política de privacidade (LGPD), senha própria do Postgres (a do `docker-compose.yml` é pública; em dev a porta só escuta em `127.0.0.1`), credencial TURN própria e `trust proxy` conforme o proxy.
+7. Produção: contratar o servidor e seguir [HOSPEDAGEM.md](HOSPEDAGEM.md) (CORS restrito, senha própria do Postgres, TURN com credencial temporária, HTTPS e cópia diária já estão no `deploy/`); publicar a política de privacidade (LGPD).

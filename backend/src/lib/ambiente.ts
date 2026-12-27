@@ -31,6 +31,22 @@ export function lerTrustProxy(env: Env): number {
   return Number(valor)
 }
 
+// TURN do vídeo entre redes restritivas. Opcional: sem TURN_URL, só STUN.
+export function lerTurn(env: Env): { urls: string[]; segredo: string } | null {
+  const urls = (env.TURN_URL ?? '').split(',').map((u) => u.trim()).filter(Boolean)
+  if (urls.length === 0) return null
+  // Uma URL malformada faz o navegador recusar a lista inteira: ninguém teria vídeo, nem por STUN.
+  const invalida = urls.find((u) => !/^turns?:[^\s/?:]+(:\d+)?(\?transport=(udp|tcp))?$/.test(u))
+  if (invalida) {
+    throw new Error(`TURN_URL inválida: "${invalida}" — use o formato turn:turn.seudominio.com:3478?transport=udp`)
+  }
+  const segredo = env.TURN_SECRET ?? ''
+  if (segredo.length < 32) {
+    throw new Error('TURN_SECRET ausente ou curto demais (mínimo 32 caracteres; obrigatório com TURN_URL) — veja .env.example')
+  }
+  return { urls, segredo }
+}
+
 export function exigirDatabaseUrl(env: Env): void {
   if (!env.DATABASE_URL) throw new Error('DATABASE_URL ausente — veja .env.example')
 }

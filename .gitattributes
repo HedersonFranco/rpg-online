@@ -1,0 +1,8 @@
+# Vão para dentro de contêineres Linux: com CRLF, o shell e o Caddy não os leem.
+*.sh         text eol=lf
+*.yml        text eol=lf
+*.conf       text eol=lf
+*.Dockerfile text eol=lf
+Dockerfile   text eol=lf
+Caddyfile    text eol=lf
+.env.example text eol=lf

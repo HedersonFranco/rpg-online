@@ -1,0 +1,47 @@
+(comum) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+}
+
+{$SITE_DOMINIO} {
+	import comum
+	root /srv
+	header {
+		# img: as imagens vêm da API e as texturas do CSS são data:. connect: REST, Socket.IO e PeerJS.
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://{$API_DOMINIO}; connect-src https://{$API_DOMINIO} wss://{$API_DOMINIO}; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		Permissions-Policy "camera=(self), microphone=(self), geolocation=(), display-capture=(), payment=(), usb=()"
+		# O link de convite é um segredo: não pode ir no Referer para outro site.
+		Referrer-Policy same-origin
+		Cross-Origin-Opener-Policy same-origin
+	}
+
+	# Arquivo antigo que sumiu numa atualização é 404, não o index.html com cache de um ano.
+	@sumiu {
+		path /assets/*
+		not file
+	}
+	respond @sumiu 404
+
+	handle /assets/* {
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+	handle {
+		header Cache-Control no-cache
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+{$API_DOMINIO} {
+	import comum
+	# Um pouco acima dos 10 MB dos mapas, para quem responde "arquivo grande demais" ser a API.
+	request_body {
+		max_size 11MB
+	}
+	reverse_proxy api:3333
+}

@@ -102,7 +102,7 @@ backend/
     │   ├── mapa/       ← mapas e tokens
     │   ├── montaria/   ← biblioteca de montarias e o token delas no mapa
     │   ├── mensagem/   ← sem routes.ts: histórico via /salas/:id/mensagens, envio pelo socket
-    │   └── rtc/        ← só rtc.routes.ts: configuração ICE (STUN/TURN) para o vídeo
+    │   └── rtc/        ← rtc.routes.ts e credencialTurn.ts: configuração ICE (STUN/TURN) para o vídeo
     ├── engine/
     │   ├── calculoFicha.ts       ← só OP1
     │   ├── progressaoClasse.ts   ← só OP1
@@ -132,6 +132,8 @@ backend/
 
 Cada módulo em `modules/` tem `<modulo>.controller.ts`, `<modulo>.service.ts`, `<modulo>.routes.ts` e um `README.md` (rotas, quem pode, regras, dependências, testes) — exceções: `mensagem` (sem routes) e `rtc` (só routes). `Sessao` e `Documento` existem no schema, mas ainda não têm módulo.
 
+**Encerramento (27/12/2026, `server.ts`):** SIGTERM/SIGINT derrubam os WebSockets, esperam os pedidos em andamento, fecham o banco e saem com 0; passou de 10 s, sai com 1. A API precisa ser o processo que recebe o sinal (`node dist/server.js`, sem `npm start`). No Windows o sinal mata sem avisar: esses testes só rodam no Linux (CI).
+
 **Senha esquecida:** `npx tsx scripts/redefinir-senha.ts <email>`, em `backend/` no servidor, gera uma senha nova e a mostra uma vez.
 
 ---
@@ -146,6 +148,7 @@ PORT=3333
 
 `CORS_ORIGIN`: endereços do site, separados por vírgula, sem barra no fim. Obrigatória com `NODE_ENV=production`; fora dela, ausente = aberto. Vale para `cors()`, Socket.IO e PeerJS (que tem CORS próprio). Não protege WebSocket: lá é o token.
 `TRUST_PROXY`: quantos proxies há na frente (0 por padrão). De menos, todos dividem o limite de `/auth`; de mais, dá para forjar o IP. `true` não é aceito.
+`TURN_URL` + `TURN_SECRET` (27/12/2026): a API gera uma credencial de 24 h por pessoa, no formato `use-auth-secret` do coturn. `TURN_USERNAME`/`TURN_CREDENTIAL` não existem mais.
 Validação em `lib/ambiente.ts` (funções puras), lida uma vez em `server.ts`. Lista completa no `.env.example`.
 
 **Testes de API** em `backend/testes/`: comece por `apoio.ts`, que explica o uso no topo. Crie usuários com `criarUsuario()`, não pelo cadastro: `/auth` só aceita 10 por minuto por IP.

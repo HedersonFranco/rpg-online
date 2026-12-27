@@ -99,3 +99,11 @@ jobs:
           name: teste-de-tela
           path: frontend/playwright-report
           retention-days: 7
+
+  # As imagens e o compose de produção, com valores de mentira. O script limpa o que cria.
+  hospedagem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash deploy/testar.sh
