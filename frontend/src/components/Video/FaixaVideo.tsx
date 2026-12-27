@@ -102,7 +102,8 @@ export function FaixaVideo({ sala, usuario, video, grade }: {
                 <VideoAoVivo stream={stream} silenciado={souEu} nome={membro.usuario.nome} />
               ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-0.5 pt-2 pb-5">
-                  <span aria-hidden="true" className={`text-[33cqh] leading-none font-extrabold text-grafite-300 ${online ? '' : 'opacity-40'} ${condensado}`}>
+                  {/* Na régua, a etiqueta "Mestre" chega ao meio do cartão: a inicial abre espaço para ela. */}
+                  <span aria-hidden="true" className={`text-[33cqh] leading-none font-extrabold text-grafite-300 ${online ? '' : 'opacity-40'} ${membro.papel === 'MESTRE' && !grade ? 'ml-10' : ''} ${condensado}`}>
                     {membro.usuario.nome.charAt(0).toUpperCase()}
                   </span>
                   {!souEu && estado === 'falhou' && principal ? (

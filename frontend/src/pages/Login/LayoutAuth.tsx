@@ -13,7 +13,7 @@ export function LayoutAuth({ titulo, subtitulo, children, rodape }: {
   return (
     <main className="mundo-arquivo flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
-        <Pasta aba="RPG Online · Ordem Paranormal">
+        <Pasta aba="RPG Online">
           <div className="px-3 pt-4 pb-5 sm:px-5 sm:pt-5">
             <Folha>
               <h1 className={`text-4xl leading-none ${classeTituloArquivo}`}>{titulo}</h1>
