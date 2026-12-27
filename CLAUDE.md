@@ -226,7 +226,7 @@ A quinta edição tem as tabelas de regra em `docs/DND.md`; aqui ficam as difere
 
 ## Convenções de commit
 
-**CI em cada PR** (`.github/workflows/ci.yml`, 24/12/2026): testes, lint, build e testes de API com Postgres. Sem segredos e sem deploy; nunca `pull_request_target`.
+**CI em cada PR** (`.github/workflows/ci.yml`, 24/12/2026): testes, lint, build, testes de API com Postgres e teste de tela com Playwright (27/12/2026). Sem segredos e sem deploy; nunca `pull_request_target`.
 
 ```
 feat: <descrição curta>      # nova funcionalidade
@@ -288,7 +288,7 @@ Critérios das etapas já fechadas (1–5, 7–9): `docs/ETAPAS.md`. Quando uma 
 - [x] **Todas** as ações destrutivas com confirmação — inventário rotas DELETE × telas: apagar entrada da ficha, remover token, remover mapa, apagar NPC, expulsar, banir, encerrar combate e **apagar mesa** (faltava tela; criada na aba Membros, avisa quem está na mesa e apaga as imagens dos mapas do disco). Apagar pasta não tem tela (Biblioteca fora da v1); apagar ficha ganhou rota e tela ("Apagar agente", com confirmação) em 21/10/2026
 - [x] 6 conexões WebSocket simultâneas numa sala sem degradação — 6/6 conectadas; chat p95 16 ms, rolagem p95 3 ms, token p95 9 ms (100 amostras cada)
 - [x] Fluxo principal (login → sala → ficha → combate → mapa) **sem erro no console** — pela interface, no build de produção: login, criar mesa, criar ficha, ajustar Vida, enviar mapa e mostrar, iniciar combate, encerrar turno, chat — zero erros
-- [ ] Tabela de requisitos não funcionais percorrida item a item — percorrida (RNF01–RNF18 em `docs/REQUISITOS.md`); **não fecha** porque RNF05 (Firefox testado em 04/11/2026 sem o vídeo — nesta máquina o Firefox não reúne candidatos ICE nem numa página em branco; Safari não testado), e RNF17 (sem auditoria com leitor de tela) seguem abertos
+- [ ] Tabela de requisitos não funcionais percorrida item a item — percorrida (RNF01–RNF18 em `docs/REQUISITOS.md`); **não fecha** porque RNF05 (Firefox testado em 04/11/2026 sem o vídeo — nesta máquina o Firefox não reúne candidatos ICE nem numa página em branco; Safari não testado), e RNF17 (auditoria feita em 27/12/2026; falta a escuta com leitor de tela) seguem abertos
 - [ ] **Hederson reescreve os textos da landing** (`frontend/src/pages/Apresentacao/Apresentacao.tsx`: título, etapas, "Por que existe", "Para quem", fechamento) com as próprias palavras — a primeira versão foi escrita por IA e a Licença da Comunidade proíbe material gerado por IA em conteúdo comercial. Adiado a pedido dele em 29/09/2026; **lembrar antes de qualquer lançamento.**
 
 ---
@@ -332,6 +332,9 @@ npx prisma db seed                 # roda o seed
 # No PowerShell: $env:DATABASE_URL = "postgresql://USUARIO:SENHA@127.0.0.1:5433/rpg_teste?schema=public"
 npx prisma migrate deploy && npx prisma db seed   # só na primeira vez ou quando o schema mudar
 npm run test:api
+
+# Teste de tela (frontend): mestre e jogador no Edge. Compila e sobe a API (3503) e o site (4503); usa o mesmo DATABASE_URL de teste.
+cd frontend && npm run test:e2e
 
 # Healthcheck (consulta o banco: 200 ou 503)
 curl http://localhost:3333/health

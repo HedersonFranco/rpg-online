@@ -68,6 +68,12 @@ Referência visual: `preview.webp` (no Project do Claude). Estrutura-alvo:
 
 ---
 
+## Acessibilidade e teste de tela (27/12/2026)
+
+- **Foco:** `services/foco.ts` devolve o foco quando o elemento some ou desabilita. Parte nova da tela que pode sumir com o foco dentro leva `data-reserva="<id de quem recebe>"`. Não use `focus:outline-none` junto de `focus-visible:outline-*`: no Tailwind v4 o contorno some.
+- **Anúncios:** região `role="status"` fica sempre na página; se nascer junto com o texto, não é lida. Botão cujo texto é um valor leva esse valor no `aria-label`, fora de parênteses.
+- **Teste de tela:** `npm run test:e2e` (`e2e/mesa.spec.ts`), mestre e jogador na mesma mesa; acha os elementos por papel e nome acessível, então mudar um nome falado pode quebrá-lo.
+
 ## Mapa e vídeo no cliente (Etapa 10)
 
 - **Zoom/pan:** Pointer Events (mouse, toque e caneta com o mesmo código): 1 ponteiro arrasta, 2 fazem pinça; roda do mouse com zoom no cursor (listener nativo não-passivo). Focar por Tab um token fora da vista faz o navegador rolar a área por dentro; `useViewport` transforma essa rolagem em deslocamento do mapa.

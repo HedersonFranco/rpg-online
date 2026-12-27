@@ -20,15 +20,15 @@ Fechadas por cinco agentes a pedido do Hederson: três especialistas (produto, e
 | Trocar a senha logado; script de redefinição para rodar no servidor | Quem esquece a senha perde tudo | Conta ✅ |
 | O participante pode **sair da mesa** sozinho; as fichas ficam | Só o dono conseguia tirar alguém | Conta ✅ |
 | RPG II: avisar **antes** de criar a mesa que ainda não há ficha | O aviso só aparecia depois, quando o sistema já não muda | Conta ✅ |
-| Um teste de tela com duas pessoas (`@playwright/test`, só desenvolvimento) e auditoria de acessibilidade no Edge | Permissão, tempo real e tela só eram conferidos à mão | Tela |
+| Um teste de tela com duas pessoas (`@playwright/test`, só desenvolvimento) e auditoria de acessibilidade no Edge | Permissão, tempo real e tela só eram conferidos à mão | Tela ✅ |
 
-✅ = na main desde 24/12/2026. Ordem: Infra e Mesa em paralelo; Conta depois de Infra; Tela por último.
+✅ = na main (Tela em 27/12/2026; as outras em 24/12/2026). Ordem: Infra e Mesa em paralelo; Conta depois de Infra; Tela por último.
 
 ## Só o Hederson
 
 - **Bloqueiam o lançamento:** texto da política de privacidade (com revisão jurídica e email de contato; os fatos conferidos no código estão na descrição do [PR 12](https://github.com/HedersonFranco/rpg-online/pull/12)) e textos da apresentação, que ainda não falam da quinta edição.
 - Contratar a hospedagem e publicar. Recomendação: um servidor virtual único em São Paulo, com Docker Compose, HTTPS automático, API em subdomínio, Postgres sem porta pública, coturn e cópia diária para fora. O combate fica em memória e as imagens em disco, então não serve plataforma que dorme ou multiplica processos. Preço e provedor não foram pesquisados.
-- Testar Safari, vídeo no Firefox em outro computador, vídeo entre duas redes, ouvir o fluxo com o Narrador e comparar uma ficha com o C.R.I.S.
+- Testar Safari, vídeo no Firefox em outro computador, vídeo entre duas redes, ouvir o fluxo com o Narrador (roteiro no [PR 14](https://github.com/HedersonFranco/rpg-online/pull/14)) e comparar uma ficha com o C.R.I.S.
 - Perguntar ao licenciante sobre o selo num produto que também atende a quinta edição e sobre código escrito com IA.
 - Tornar o CI obrigatório para merge nas configurações do GitHub.
 
