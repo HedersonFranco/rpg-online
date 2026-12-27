@@ -1,0 +1,25 @@
+# Só para deploy/testar.sh.
+services:
+  web:
+    ports: !override
+      - "127.0.0.1:8480:80"
+      - "127.0.0.1:8443:8443"
+
+  # S3 de mentira, no lugar do provedor.
+  s3:
+    image: rclone/rclone:1.76.1
+    entrypoint: [sh, -c, "mkdir /data/copias && exec rclone serve s3 --addr :9000 --auth-key id-de-mentira,chave-de-mentira /data"]
+    tmpfs: /data
+
+  # Quem está do outro lado do vídeo: devolve o que recebe.
+  eco:
+    image: coturn/coturn:4.19.2-alpine
+    entrypoint: [turnutils_peer, -L, 11.22.33.20, -p, "3480"]
+    networks:
+      publica: { ipv4_address: 11.22.33.20 }
+
+networks:
+  # Faixa pública de propósito: o coturn recusa as privadas. Não sai deste computador.
+  publica:
+    ipam:
+      config: [{ subnet: 11.22.33.0/24, gateway: 11.22.33.1 }]

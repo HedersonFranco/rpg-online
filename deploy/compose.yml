@@ -1,0 +1,120 @@
+# Tudo num servidor só. Valores em deploy/.env (modelo: .env.example).
+name: rpg-producao
+
+x-comum: &comum
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+x-api: &api
+  <<: *comum
+  build: ../backend
+  mem_limit: 768m
+  environment:
+    DATABASE_URL: postgresql://rpg:${POSTGRES_PASSWORD:?preencha em deploy/.env}@postgres:5432/rpg?schema=public
+    JWT_SECRET: ${JWT_SECRET:?preencha em deploy/.env}
+    PORT: 3333
+    NODE_ENV: production
+    CORS_ORIGIN: https://${SITE_DOMINIO:?preencha em deploy/.env}
+    TRUST_PROXY: 1
+    UPLOADS_DIR: /dados/uploads
+    TURN_URL: turn:${TURN_DOMINIO:?preencha em deploy/.env}:3478?transport=udp,turn:${TURN_DOMINIO}:3478?transport=tcp
+    TURN_SECRET: ${TURN_SECRET:?preencha em deploy/.env}
+
+services:
+  postgres:
+    <<: *comum
+    image: postgres:16.16-alpine3.25
+    mem_limit: 768m
+    environment:
+      POSTGRES_USER: rpg
+      POSTGRES_DB: rpg
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - banco:/var/lib/postgresql/data
+    healthcheck:
+      # Por TCP: na primeira partida, o Postgres temporário da criação do banco só atende pelo soquete.
+      test: pg_isready -h 127.0.0.1 -U rpg -d rpg
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Roda e termina antes de a API subir.
+  migracao:
+    <<: *api
+    restart: "no"
+    command: sh -c "npx prisma migrate deploy && npx prisma db seed"
+    healthcheck: { disable: true }
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *api
+    # A API se dá 10 s para fechar as conexões.
+    stop_grace_period: 15s
+    volumes:
+      - imagens:/dados/uploads
+    depends_on:
+      migracao: { condition: service_completed_successfully }
+
+  web:
+    <<: *comum
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+      args:
+        VITE_API_URL: https://${API_DOMINIO:?preencha em deploy/.env}
+    mem_limit: 256m
+    environment:
+      SITE_DOMINIO: ${SITE_DOMINIO}
+      API_DOMINIO: ${API_DOMINIO}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - certificados:/data
+
+  # Repassa o vídeo de quem está em rede que não aceita conexão direta. Na rede do host porque usa 500 portas.
+  coturn:
+    <<: *comum
+    image: coturn/coturn:4.19.2-alpine
+    network_mode: host
+    mem_limit: 256m
+    entrypoint: [turnserver, -c, /etc/turnserver.conf]
+    command:
+      - --realm=${TURN_DOMINIO}
+      - --external-ip=${SERVIDOR_IP:?preencha em deploy/.env}
+      - --static-auth-secret=${TURN_SECRET}
+    volumes:
+      - ./turnserver.conf:/etc/turnserver.conf:ro
+
+  copia:
+    <<: *comum
+    build: copia
+    init: true
+    # O restic agrupa as cópias pelo nome da máquina, e o do contêiner mudaria a cada atualização.
+    hostname: rpg
+    mem_limit: 512m
+    environment:
+      PGHOST: postgres
+      PGUSER: rpg
+      PGDATABASE: rpg
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      RESTIC_REPOSITORY: ${COPIA_DESTINO:?preencha em deploy/.env}
+      RESTIC_PASSWORD: ${COPIA_SENHA:?preencha em deploy/.env}
+      RESTIC_CACHE_DIR: /tmp/restic
+      AWS_ACCESS_KEY_ID: ${COPIA_S3_ID:?preencha em deploy/.env}
+      AWS_SECRET_ACCESS_KEY: ${COPIA_S3_CHAVE:?preencha em deploy/.env}
+      COPIA_AVISO_URL: ${COPIA_AVISO_URL:-}
+    volumes:
+      - imagens:/dados/uploads
+    depends_on:
+      migracao: { condition: service_completed_successfully }
+
+volumes:
+  banco:
+  imagens:
+  certificados:

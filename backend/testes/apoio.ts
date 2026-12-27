@@ -49,7 +49,7 @@ export async function subirServidor(env: Record<string, string> = {}) {
   const url = `http://127.0.0.1:${await portaLivre()}`
   const processo = spawn(process.execPath, ['dist/server.js'], {
     // Vazio conta como ausente, e impede o servidor de completar com o que estiver no backend/.env.
-    env: { ...process.env, NODE_ENV: '', CORS_ORIGIN: '', TRUST_PROXY: '', UPLOADS_DIR: uploads, PORT: new URL(url).port, ...env },
+    env: { ...process.env, NODE_ENV: '', CORS_ORIGIN: '', TRUST_PROXY: '', TURN_URL: '', UPLOADS_DIR: uploads, PORT: new URL(url).port, ...env },
     stdio: ['ignore', 'ignore', 'pipe'],
   })
   let erros = ''
@@ -95,5 +95,5 @@ export async function subirServidor(env: Record<string, string> = {}) {
     return socket
   }
 
-  return { url, uploads, pedir, conectar, parar }
+  return { url, uploads, processo, pedir, conectar, parar }
 }

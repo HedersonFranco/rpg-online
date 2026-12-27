@@ -1,7 +1,8 @@
+import { once } from 'node:events'
 import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { subirServidor } from './apoio.js'
+import { criarUsuario, subirServidor } from './apoio.js'
 
 // Cada teste tem o próprio servidor (as variáveis mudam), então rodam lado a lado.
 const servidores: Awaited<ReturnType<typeof subirServidor>>[] = []
@@ -12,11 +13,12 @@ async function subir(env: Record<string, string> = {}) {
 }
 afterAll(() => Promise.all(servidores.map((s) => s.parar())))
 
-// Prazo maior: são oito servidores subindo juntos, e numa máquina ocupada só isso já passa dos 5 s padrão.
+// Prazo maior: são mais de dez servidores subindo juntos, e numa máquina ocupada só isso já passa dos 5 s padrão.
 describe.concurrent('configuração de produção', { timeout: 30_000 }, () => {
   it.each([
     ['produção sem CORS_ORIGIN', { NODE_ENV: 'production' }, 'CORS_ORIGIN ausente'],
     ['TRUST_PROXY=true', { TRUST_PROXY: 'true' }, 'TRUST_PROXY inválido'],
+    ['TURN_URL sem TURN_SECRET', { TURN_URL: 'turn:turn.exemplo.com:3478', TURN_SECRET: '' }, 'TURN_SECRET ausente'],
     ['sem DATABASE_URL', { DATABASE_URL: '' }, 'DATABASE_URL ausente'],
   ])('%s: não sobe e diz por quê', async (_caso, env: Record<string, string>, mensagem) => {
     await expect(subir(env)).rejects.toThrow(mensagem)
@@ -64,5 +66,38 @@ describe.concurrent('configuração de produção', { timeout: 30_000 }, () => {
     const { headers } = await fetch(`${url}/uploads/x.png`)
     expect(headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
     expect(headers.get('x-content-type-options')).toBe('nosniff')
+  })
+
+  it('/rtc/config: TURN em lista, credencial da própria pessoa, sem cache e sem o segredo', async () => {
+    const TURN_SECRET = 'segredo-de-mentira-so-para-teste-0123456789'
+    const { url } = await subir({ TURN_URL: 'turn:t.exemplo:3478?transport=udp,turn:t.exemplo:3478?transport=tcp', TURN_SECRET })
+    const ana = await criarUsuario('Ana')
+    const resposta = await fetch(`${url}/rtc/config`, { headers: { Authorization: `Bearer ${ana.token}` } })
+    expect(resposta.headers.get('cache-control')).toBe('no-store')
+    const texto = await resposta.text()
+    expect(texto).not.toContain(TURN_SECRET)
+    const { iceServers, turnConfigurado } = JSON.parse(texto)
+    expect(turnConfigurado).toBe(true)
+    expect(iceServers[0].urls).toBe('stun:t.exemplo:3478') // o nosso, não o do Google
+    expect(iceServers[1].urls).toEqual(['turn:t.exemplo:3478?transport=udp', 'turn:t.exemplo:3478?transport=tcp'])
+    expect(iceServers[1].username).toMatch(new RegExp(`^\\d+:${ana.id}$`))
+  })
+
+  // No Windows, kill() mata o processo sem entregar o sinal: não há encerramento para testar. O CI roda no Linux.
+  it.skipIf(process.platform === 'win32').each(['SIGTERM', 'SIGINT'] as const)('%s com a mesa aberta: derruba as conexões e sai com código 0', async (sinal) => {
+    const { url, processo, pedir, conectar } = await subir()
+    const ana = await criarUsuario('Ana')
+    const { corpo: mesa } = await pedir(ana, 'POST', '/salas', { nome: 'Mesa', sistema: 'DND_2024' })
+    const socket = await conectar(ana, mesa.id)
+    const video = new WebSocket(`${url.replace('http', 'ws')}/peerjs/peerjs?id=${ana.id}&token=t&key=peerjs`)
+    await once(video, 'open')
+
+    const caiu = new Promise((resolve) => socket.once('disconnect', resolve))
+    const saiu = once(processo, 'exit')
+    processo.kill(sinal)
+    // Passar do prazo de 10 s daria código 1.
+    expect(await saiu).toEqual([0, null])
+    // Este motivo faz o cliente reconectar sozinho; "io server disconnect" não faria.
+    expect(await caiu).toBe('transport close')
   })
 })

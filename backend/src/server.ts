@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
 import { createServer, type Server } from "node:http";
+import type { Duplex } from "node:stream";
 import { setTimeout as esperar } from "node:timers/promises";
 import express from "express";
 import cors from "cors";
@@ -58,7 +59,10 @@ app.use(
 // do caminho dela — isso derrubava o Socket.IO. Então ele recebe um emissor
 // intermediário e só os upgrades de /peerjs são repassados.
 const upgradesPeerJs = new EventEmitter();
+const websockets = new Set<Duplex>(); // do Socket.IO e do PeerJS, para o encerramento
 httpServer.on("upgrade", (req, socket, head) => {
+  websockets.add(socket);
+  socket.once("close", () => websockets.delete(socket));
   if (req.url?.startsWith("/peerjs")) upgradesPeerJs.emit("upgrade", req, socket, head);
 });
 const peerServer = ExpressPeerServer(upgradesPeerJs as unknown as Server, { path: "/", corsOptions: { origin } });
@@ -82,8 +86,31 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 3333;
 
-iniciarSocket(httpServer, origin);
+const io = iniciarSocket(httpServer, origin);
 
 httpServer.listen(PORT, () => {
   console.log(`Backend rodando na porta ${PORT}`);
 });
+
+// Encerramento limpo (docker stop, Ctrl+C): os pedidos em andamento terminam antes de o banco fechar.
+let encerrando = false;
+async function encerrar() {
+  if (encerrando) return;
+  encerrando = true;
+  setTimeout(() => {
+    console.error("Encerramento passou de 10 s; saindo assim mesmo.");
+    process.exit(1);
+  }, 10_000);
+  // io.close() também fecha o httpServer, que só termina quando a última conexão cai. Os WebSockets são
+  // derrubados aqui porque o PeerJS não tem como ser fechado, e porque um cliente sem rede levaria até
+  // 30 s para responder ao fechamento. Do outro lado é uma queda comum: o cliente reconecta sozinho.
+  const fechado = io.close();
+  for (const socket of websockets) socket.destroy();
+  // Conexão que estava ocupada na hora do sinal ficaria mais 6 s aberta (keep-alive) depois de responder.
+  setInterval(() => httpServer.closeIdleConnections(), 200);
+  await fechado;
+  await prisma.$disconnect();
+  process.exit(0); // os temporizadores do PeerJS manteriam o processo vivo
+}
+process.on("SIGTERM", encerrar);
+process.on("SIGINT", encerrar);

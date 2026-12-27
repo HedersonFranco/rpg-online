@@ -176,7 +176,8 @@ Escolhidos medindo: mesa de teste com N itens, API local e build de produção n
 rpg-online/
 ├── backend/     ← API REST, socket, motor de cálculo — árvore em backend/CLAUDE.md
 ├── frontend/    ← React — árvore em frontend/CLAUDE.md
-├── docs/        ← REQUISITOS.md, ETAPAS.md, DECISOES.md, DND.md
+├── deploy/      ← produção num servidor só (Docker Compose, Caddy, coturn, cópia diária)
+├── docs/        ← REQUISITOS.md, ETAPAS.md, DECISOES.md, DND.md, HOSPEDAGEM.md
 ├── PRODUCT.md   ← contexto do produto e resumo da licença
 ├── DESIGN.md    ← sistema visual
 └── CLAUDE.md
@@ -226,7 +227,7 @@ A quinta edição tem as tabelas de regra em `docs/DND.md`; aqui ficam as difere
 
 ## Convenções de commit
 
-**CI em cada PR** (`.github/workflows/ci.yml`, 24/12/2026): testes, lint, build, testes de API com Postgres e teste de tela com Playwright (27/12/2026). Sem segredos e sem deploy; nunca `pull_request_target`.
+**CI em cada PR** (`.github/workflows/ci.yml`, 24/12/2026): testes, lint, build, testes de API com Postgres, teste de tela com Playwright e o conjunto de produção com valores de mentira (`deploy/testar.sh`, 27/12/2026). Sem segredos e sem deploy; nunca `pull_request_target`.
 
 ```
 feat: <descrição curta>      # nova funcionalidade
@@ -277,7 +278,7 @@ Critérios das etapas já fechadas (1–5, 7–9): `docs/ETAPAS.md`. Quando uma 
 - [x] Token arrastado numa aba move na outra em < 150ms — medido: **12–32ms**. Posição gravada no banco ao soltar
 - [x] Token de Ficha mostra dados da ficha (nome + PV ao vivo: PV mudou no painel → mudou no token da outra aba); de NPC mostra do NPC (nome; estatísticas ficam só com o mestre); sem vínculo funciona como objeto (ex.: "Baú")
 - [x] Zoom e pan funcionam com mouse e com toque — roda do mouse, arrastar com mouse, pinça com dois dedos e arrastar com um dedo (toque real via CDP `Input.dispatchTouchEvent`, não evento sintético)
-- [ ] Vídeo entre **duas redes diferentes** — **não verificado, e não dá pra verificar daqui**: exige dois dispositivos em redes distintas e um servidor TURN de produção (`TURN_URL`/`TURN_USERNAME`/`TURN_CREDENTIAL` no `.env`, ver `.env.example`). Sem TURN, só STUN público: funciona na maioria das redes domésticas, falha em NAT simétrico/4G/rede corporativa. Testado só entre abas da mesma máquina.
+- [ ] Vídeo entre **duas redes diferentes** — **não verificado, e não dá pra verificar daqui**: exige dois dispositivos em redes distintas e um servidor TURN de produção (já no `deploy/`, com `TURN_URL` e `TURN_SECRET`). Sem TURN, só STUN público: funciona na maioria das redes domésticas, falha em NAT simétrico/4G/rede corporativa. Testado só entre abas da mesma máquina.
 - [x] Recusar câmera → sistema segue em modo texto+mapa — aviso claro; mapa, chat e conexão da mesa seguem funcionando; e a pessoa sem câmera ainda **assiste** o vídeo dos outros
 - [x] Queda de vídeo → reconexão automática; após 3 falhas, botão manual — queda simulada (sinalização de um participante some sem ele sair da sala, via gancho só de dev `window.__rpgVideo`): quem liga tenta 3 vezes, os dois lados mostram "Reconectar"; o botão dispara nova tentativa; quando a rede volta, o vídeo se restabelece sozinho (0,2s). Testado nos dois papéis (mestre ligando e jogador ligando)
 
@@ -335,6 +336,9 @@ npm run test:api
 
 # Teste de tela (frontend): mestre e jogador no Edge. Compila e sobe a API (3503) e o site (4503); usa o mesmo DATABASE_URL de teste.
 cd frontend && npm run test:e2e
+
+# Conjunto de produção com valores de mentira, no Docker (uns 3 min). Limpa só o que cria.
+bash deploy/testar.sh
 
 # Healthcheck (consulta o banco: 200 ou 503)
 curl http://localhost:3333/health

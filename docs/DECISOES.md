@@ -27,14 +27,13 @@ Fechadas por cinco agentes a pedido do Hederson: três especialistas (produto, e
 ## Só o Hederson
 
 - **Bloqueiam o lançamento:** texto da política de privacidade (com revisão jurídica e email de contato; os fatos conferidos no código estão na descrição do [PR 12](https://github.com/HedersonFranco/rpg-online/pull/12)) e textos da apresentação, que ainda não falam da quinta edição.
-- Contratar a hospedagem e publicar. Recomendação: um servidor virtual único em São Paulo, com Docker Compose, HTTPS automático, API em subdomínio, Postgres sem porta pública, coturn e cópia diária para fora. O combate fica em memória e as imagens em disco, então não serve plataforma que dorme ou multiplica processos. Preço e provedor não foram pesquisados.
+- Contratar a hospedagem e publicar. Os arquivos estão prontos em `deploy/` (27/12/2026): um servidor virtual único, com Docker Compose, HTTPS automático, API em subdomínio, Postgres sem porta pública, coturn e cópia diária cifrada para fora. Passo a passo, provedores e preços em [HOSPEDAGEM.md](HOSPEDAGEM.md). O combate fica em memória e as imagens em disco, então não serve plataforma que dorme ou multiplica processos.
 - Testar Safari, vídeo no Firefox em outro computador, vídeo entre duas redes, ouvir o fluxo com o Narrador (roteiro no [PR 14](https://github.com/HedersonFranco/rpg-online/pull/14)) e comparar uma ficha com o C.R.I.S.
 - Perguntar ao licenciante sobre o selo num produto que também atende a quinta edição e sobre código escrito com IA.
 - Tornar o CI obrigatório para merge nas configurações do GitHub.
 
 ## Não agora
 
-- **Na hospedagem:** CSP e HSTS, compressão, credencial TURN temporária, rotação de log, encerramento limpo.
 - **Antes de abrir o cadastro ao público:** cota de disco (uma conta pode chegar a cerca de 1,8 GB), derrubar sessões antigas ao trocar a senha, recuperação de senha por email.
 - **No teste fechado:** medir de novo RNF01 a RNF04, com a ficha da quinta edição.
 - **Só se fizer falta:** dividir o pacote do frontend (se a mesa passar de 3 s a 10 Mbps), transferir a mesa para outro dono, exportar dados por botão.

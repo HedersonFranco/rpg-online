@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { exigirDatabaseUrl, lerCorsOrigin, lerTrustProxy } from './ambiente.js'
+import { exigirDatabaseUrl, lerCorsOrigin, lerTrustProxy, lerTurn } from './ambiente.js'
 
 describe('lerCorsOrigin', () => {
   it('lista separada por vírgula, com espaços', () => {
@@ -27,6 +27,28 @@ describe('lerTrustProxy', () => {
 
   it.each(['true', 'false', '-1', '1.5', 'loopback', '10.0.0.1'])('"%s" impede de subir', (valor) => {
     expect(() => lerTrustProxy({ TRUST_PROXY: valor })).toThrow('TRUST_PROXY inválido')
+  })
+})
+
+describe('lerTurn', () => {
+  const TURN_SECRET = 'x'.repeat(32)
+
+  it('sem TURN_URL, sem TURN; com vírgulas, vira lista', () => {
+    expect(lerTurn({})).toBeNull()
+    expect(lerTurn({ TURN_URL: '', TURN_SECRET })).toBeNull()
+    expect(lerTurn({ TURN_URL: 'turn:t.com:3478?transport=udp, turns:t.com,', TURN_SECRET })).toEqual({
+      urls: ['turn:t.com:3478?transport=udp', 'turns:t.com'],
+      segredo: TURN_SECRET,
+    })
+  })
+
+  it('TURN_URL sem segredo, ou com segredo curto, impede de subir', () => {
+    expect(() => lerTurn({ TURN_URL: 'turn:t.com' })).toThrow('TURN_SECRET ausente ou curto')
+    expect(() => lerTurn({ TURN_URL: 'turn:t.com', TURN_SECRET: 'x'.repeat(31) })).toThrow('TURN_SECRET ausente ou curto')
+  })
+
+  it.each(['t.com:3478', 'turn://t.com', 'turn::3478', 'stun:t.com', 'turn:t.com?transport=tls'])('"%s" não é URL de TURN', (url) => {
+    expect(() => lerTurn({ TURN_URL: `turn:ok.com,${url}`, TURN_SECRET })).toThrow('TURN_URL inválida')
   })
 })
 
