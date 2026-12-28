@@ -67,7 +67,7 @@ VTT (mapa), nem para uma ferramenta de ficha.
 - **Tema escuro é o padrão.** Tema claro é pós-lançamento.
 - **Fora da v1:** ferramentas de anotação no mapa, mapas com vários pisos, histórico de rolagens, outros
   sistemas além de Ordem Paranormal e da quinta edição.
-- **Seções ainda não implementadas:** Biblioteca, Notas e NPCs (na navegação da mesa); sessão ativa no header.
+- **Seções ainda não implementadas:** Biblioteca e Notas.
 
 ## Brand Commitments
 

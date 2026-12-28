@@ -128,9 +128,9 @@ com 6 contas numa mesma mesa (1 mestre + 5 jogadores). Navegador: Microsoft Edge
 
 | ID | Categoria | Meta | Medido | Status |
 |---|---|---|---|---|
-| RNF01 | Resposta da API REST | < 500 ms em carga normal | p95 ≤ 40 ms em todas as rotas medidas (ver 3.1) | ✅ |
-| RNF02 | Latência de evento em tempo real | < 150 ms percebida | 6 conexões: chat p95 16 ms, rolagem p95 3 ms, token p95 9 ms | ✅ |
-| RNF03 | Carregamento da tela de mesa | < 3 s em 10 Mbps | 1,47–1,80 s (rede limitada a 10 Mbps, 40 ms, sem cache; mapa de 659 KB) | ✅ |
+| RNF01 | Resposta da API REST | < 500 ms em carga normal | p95 ≤ 40 ms em todas as rotas medidas (ver 3.1). Quinta edição, com a mesa cheia (27/12/2026): p95 ≤ 118 ms | ✅ |
+| RNF02 | Latência de evento em tempo real | < 150 ms percebida | 6 conexões: chat p95 16 ms, rolagem p95 3 ms, token p95 9 ms. Quinta edição (27/12/2026): chat e rolagem p95 55 ms, token 3 ms, mudança de Vida até as 6 telas 128 ms (um pico isolado de 704 ms em 240) | ✅ |
+| RNF03 | Carregamento da tela de mesa | < 3 s em 10 Mbps | 1,47–1,80 s (rede limitada a 10 Mbps, 40 ms, sem cache; mapa de 659 KB). Quinta edição (27/12/2026), com 6 fichas de 30 magias: 1,8 s, pior de 6 aberturas 2,2 s | ✅ |
 | RNF04 | Participantes por mesa | 6 (1 mestre + 5 jogadores) | 6 conexões simultâneas sem perda nem degradação | ✅ |
 | RNF05 | Navegadores | Chrome, Firefox, Edge 120+ e Safari 17+ | Edge/Chromium completo. Firefox 159 (04/11/2026, build de produção, duas instâncias): fluxo principal sem o vídeo — 15 passos ok, de 375px a 1280px (cadastro, login, convite, mesa, ficha, Vida, mapa, token 30 ms, zoom, combate, chat, rolagem) | 🔄 Vídeo no Firefox não verificado: nesta máquina ele não reúne candidatos ICE nem numa página em branco (o Chromium, na mesma rede, conecta). Teclado no Firefox não verificável por automação (janela sem foco). Safari não testado (só em aparelho Apple) |
 | RNF06 | Tema | Escuro como padrão | Produto inteiro no tema escuro "Dossiê de caso" | ✅ |
@@ -158,6 +158,18 @@ com 6 contas numa mesma mesa (1 mestre + 5 jogadores). Navegador: Microsoft Edge
 | `GET /salas/:id/mapa-ativo` | 13,1 | 16,3 | 20,7 |
 | `PATCH /fichas/:id` (recalcula a ficha) | 29,6 | 38,3 | 42,1 |
 
+**Quinta edição (27/12/2026)**, build de produção, 6 pessoas, cada uma com uma ficha multiclasse de nível 12 e 30 magias de 700 caracteres:
+
+| Rota | p50 | p95 | máx. |
+|---|---|---|---|
+| `GET /salas/:id` | 23,1 | 35,4 | 36,8 |
+| `GET /salas/:id/fichas` | 51,7 | 74,2 | 79,7 |
+| `GET /salas/:id/mapa-ativo` | 31,5 | 43,2 | 46,4 |
+| `PATCH /fichas-dnd/:id` | 63,1 | 84,0 | 124,5 |
+| `POST /fichas-dnd/:id/vida` | 63,1 | 75,8 | 76,8 |
+| `PUT /fichas-dnd/:id/classes` | 72,6 | 110,3 | 112,0 |
+| `POST /fichas-dnd/:id/descanso` | 72,7 | 117,9 | 198,8 |
+
 ---
 
 ## 4. Restrições
@@ -179,10 +191,4 @@ motor de cálculo para NPCs; outros sistemas além de Ordem Paranormal e da quin
 
 ## 6. Pendências para o lançamento
 
-1. **Textos da página de apresentação** reescritos pelo autor (a primeira versão foi escrita com IA — RS03).
-2. **Vídeo entre redes diferentes**: com o site hospedado (o coturn já está no `deploy/`), testar com dois dispositivos (RF36).
-3. **Firefox e Safari** (RNF05): no Firefox falta só o vídeo, num computador em que ele reúna candidatos ICE; no Safari, o fluxo principal inteiro, num Mac ou iPhone.
-4. **Conferir uma ficha contra o C.R.I.S.** (Etapa 6), manualmente.
-5. **Ficha de RPG II** (RF27), quando o playtest publicar a criação de personagem.
-6. **Licenças juntas:** perguntar ao licenciante de Ordem Paranormal se o selo da Licença da Comunidade pode ficar na capa de um produto que também atende a quinta edição.
-7. Produção: contratar o servidor e seguir [HOSPEDAGEM.md](HOSPEDAGEM.md) (CORS restrito, senha própria do Postgres, TURN com credencial temporária, HTTPS e cópia diária já estão no `deploy/`); publicar a política de privacidade (LGPD).
+Em [LANCAMENTO.md](LANCAMENTO.md), com a ordem e o passo a passo.

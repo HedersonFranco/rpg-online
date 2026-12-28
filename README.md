@@ -1,6 +1,6 @@
-# RPG Online — mesa virtual para Ordem Paranormal
+# RPG Online — mesa virtual para Ordem Paranormal e quinta edição
 
-Mesa de RPG à distância feita para **Ordem Paranormal**: vídeo e áudio, mapa com tokens, ficha de
+Mesa de RPG à distância para **Ordem Paranormal** e para a **quinta edição**: vídeo e áudio, mapa com tokens, ficha de
 personagem, chat, rolagem de dados e controle de turno no mesmo lugar. A ideia é que uma sessão inteira
 aconteça sem ninguém precisar abrir Discord, um VTT e uma ferramenta de ficha ao mesmo tempo.
 
@@ -14,12 +14,12 @@ Cada mesa escolhe, na criação, entre as duas edições do jogo — **Ordem Par
 > Não usa logo, arte ou material protegido da obra. "RPG Online" é um nome provisório.
 
 <p align="center">
-  <img src="docs/screenshots/mesas.png" alt="Lista de mesas: cada mesa é uma pasta kraft com o sistema na aba e um carimbo com o papel do usuário (mestre ou jogador)" width="100%">
+  <img src="docs/screenshots/mesas.png" alt="Lista de mesas: as de Ordem Paranormal são pastas kraft e a da quinta edição, uma capa azul e dourada, todas com o carimbo do papel do usuário" width="100%">
 </p>
 
 ## O que já funciona
 
-- **Contas e mesas.** Cadastro e login (JWT); cada pessoa é dona de até 3 mesas e participa de quantas quiser.
+- **Contas e mesas.** Cadastro, login (JWT), senha esquecida por email, troca de senha e exclusão da conta; cada pessoa é dona de até 3 mesas e participa de quantas quiser.
   Convite por link, que expira em 7 dias. O papel (mestre ou jogador) é por mesa, não por perfil.
 - **Ficha de Ordem Paranormal (v1.3).** NEX, classe, atributos, 28 perícias com grau de treino, rituais,
   habilidades, poderes, equipamentos e inventário. **PV, PE, Sanidade e testes de perícia são calculados pelo
@@ -40,12 +40,12 @@ Cada mesa escolhe, na criação, entre as duas edições do jogo — **Ordem Par
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/login.png" alt="Tela de login: uma pasta aberta com a folha de acesso"></td>
-    <td width="50%"><img src="docs/screenshots/mesa.jpg" alt="Mesa em combate: planta de um casarão com tokens, ficha à direita e a régua de turno embaixo"></td>
+    <td width="50%"><img src="docs/screenshots/mesa-5e.jpg" alt="Mesa da quinta edição em azul-noite e ouro, com a ficha de uma maga de nível 5 à direita"></td>
+    <td width="50%"><img src="docs/screenshots/mesa.jpg" alt="Mesa de Ordem Paranormal em combate: planta de um casarão com tokens, chat à direita e a régua de turno embaixo"></td>
   </tr>
   <tr>
-    <td align="center">Login</td>
-    <td align="center">Mesa (ainda no visual anterior — em migração)</td>
+    <td align="center">Mesa da quinta edição</td>
+    <td align="center">Mesa de Ordem Paranormal em combate</td>
   </tr>
 </table>
 
@@ -56,19 +56,21 @@ Desenvolvido em 11 etapas, cada uma com critérios verificáveis (o detalhe das 
 | # | Etapa | Status |
 |---|---|---|
 | 1 | Setup e configuração | ✅ |
-| 2 | Modelagem no Prisma, migrations e seeds | 🔄 falta o seed de progressão por classe |
+| 2 | Modelagem no Prisma, migrations e seeds | ✅ |
 | 3 | Autenticação (JWT, convite com expiração) | ✅ |
 | 4 | Mesas e membros | ✅ |
 | 5 | Motor de cálculo da ficha + testes | ✅ |
-| 6 | CRUD de ficha | 🔄 OP1 pronto; ficha de OP2 ainda sem interface |
+| 6 | CRUD de ficha | 🔄 Ordem Paranormal RPG e quinta edição prontas; a de RPG II espera o playtest |
 | 7 | NPCs e pastas | ✅ |
 | 8 | Frontend consumindo a API | ✅ |
 | 9 | Tempo real, turno e reconexão | ✅ |
 | 10 | Mapa, tokens e webcam | 🔄 falta testar vídeo entre redes diferentes (exige TURN) |
-| 11 | Polimento e documentação | ⬜ |
+| 11 | Polimento e documentação | 🔄 falta testar no Safari e com leitor de tela |
 
-**Identidade visual:** as telas de entrada já usam o visual "Dossiê de caso" (arquivo escuro, pastas kraft,
-carimbos — ver [`DESIGN.md`](DESIGN.md)). A mesa migra em seguida.
+O que falta para o lançamento está em [`docs/LANCAMENTO.md`](docs/LANCAMENTO.md).
+
+**Identidade visual:** "Dossiê de caso" (arquivo escuro, pastas kraft, carimbos) no produto todo e azul-noite com ouro
+nas mesas da quinta edição — ver [`DESIGN.md`](DESIGN.md).
 
 ## Stack
 
@@ -79,7 +81,7 @@ carimbos — ver [`DESIGN.md`](DESIGN.md)). A mesa migra em seguida.
 | Tempo real | Socket.IO |
 | Vídeo | WebRTC via PeerJS (sinalização no próprio backend) |
 | Banco | PostgreSQL 16 (Docker) + Prisma 7 |
-| Testes | Vitest |
+| Testes | Vitest (unidade e API) e Playwright (tela), em cada PR |
 
 ## Como rodar localmente
 
@@ -132,6 +134,7 @@ frontend/src/
 - [`DESIGN.md`](DESIGN.md) — o sistema visual: tokens, tipografia, componentes e regras.
 - [`CLAUDE.md`](CLAUDE.md) — regras de negócio, decisões do projeto inteiro e as etapas em andamento.
 - [`backend/CLAUDE.md`](backend/CLAUDE.md) e [`frontend/CLAUDE.md`](frontend/CLAUDE.md) — decisões e armadilhas que só valem dentro de cada pasta.
+- [`docs/LANCAMENTO.md`](docs/LANCAMENTO.md) e [`docs/HOSPEDAGEM.md`](docs/HOSPEDAGEM.md) — o que falta para lançar e como publicar.
 - [`docs/ETAPAS.md`](docs/ETAPAS.md) — os critérios das etapas concluídas e como cada um foi verificado.
 
 ## Licença

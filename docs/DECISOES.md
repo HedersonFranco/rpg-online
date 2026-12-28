@@ -26,16 +26,11 @@ Fechadas por cinco agentes a pedido do Hederson: três especialistas (produto, e
 
 ## Só o Hederson
 
-- **Bloqueiam o lançamento:** texto da política de privacidade (com revisão jurídica e email de contato; os fatos conferidos no código estão na descrição do [PR 12](https://github.com/HedersonFranco/rpg-online/pull/12)) e textos da apresentação, que ainda não falam da quinta edição.
-- Criar a conta no serviço de envio de email e testar com um email de verdade ([HOSPEDAGEM.md](HOSPEDAGEM.md), passo 1).
-- Contratar a hospedagem e publicar. Os arquivos estão prontos em `deploy/` (27/12/2026): um servidor virtual único, com Docker Compose, HTTPS automático, API em subdomínio, Postgres sem porta pública, coturn e cópia diária cifrada para fora. Passo a passo, provedores e preços em [HOSPEDAGEM.md](HOSPEDAGEM.md). O combate fica em memória e as imagens em disco, então não serve plataforma que dorme ou multiplica processos.
-- Antes de publicar, uma revisão de segurança do `deploy/` (em 27/12/2026 ela foi interrompida e não aconteceu).
-- Testar Safari, vídeo no Firefox em outro computador, vídeo entre duas redes, ouvir o fluxo com o Narrador (roteiro no [PR 14](https://github.com/HedersonFranco/rpg-online/pull/14)) e comparar uma ficha com o C.R.I.S.
-- Perguntar ao licenciante sobre o selo num produto que também atende a quinta edição e sobre código escrito com IA.
-- Tornar o CI obrigatório para merge nas configurações do GitHub.
+Passo a passo, com a ordem e o que cada item trava: [LANCAMENTO.md](LANCAMENTO.md).
+
+Por que um servidor só: o combate fica em memória e as imagens em disco, então não serve plataforma que dorme ou multiplica processos.
 
 ## Não agora
 
-- **No teste fechado:** medir de novo RNF01 a RNF04, com a ficha da quinta edição.
 - **Só se fizer falta:** dividir o pacote do frontend (se a mesa passar de 3 s a 10 Mbps), transferir a mesa para outro dono, exportar dados por botão.
 - **Não fazer:** mudar participantes com o combate em andamento, esconder o Crítico em magia de salvaguarda, travar o dado de vida fora do descanso.

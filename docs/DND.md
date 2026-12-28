@@ -217,7 +217,7 @@ Os bônus de `calculado` já incluem a exaustão.
 
 Tema = classe `mundo-fantasia` na raiz da mesa, que **redefine as variáveis de cor** (`--color-arquivo-*`,
 `--color-kraft-*`, `--color-papel-*`, `--color-carimbo-*`, fontes) dentro dela. Os componentes compartilhados não mudam de
-classe. Direção: mesa de taverna à noite; pedra e madeira escuras, latão gasto, pergaminho, tinta sépia, lacre de cera.
+classe. Direção: azul-noite e ouro, pergaminho, tinta sépia, lacre de cera (`DESIGN.md`, "Tema de fantasia").
 - **Joias** = espaços de magia (cheia = disponível). **Tochas** = salvaguardas contra a morte (sucesso acesa).
   **Rosa dos ventos** = mapa vazio. Só onde informam algo; nada de textura pesada, brilho ou fonte gótica ilegível.
 - Desenhos próprios em SVG. Contraste ≥ 4,5:1, foco visível, `prefers-reduced-motion`.

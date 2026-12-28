@@ -38,7 +38,7 @@ const ETAPAS: { numero: string; carimbo: string; titulo: string; texto: string; 
     titulo: 'Cada um monta a sua ficha',
     texto: 'NEX, classe, atributos, perícias, rituais e equipamentos. Vida, Esforço e Sanidade saem calculados pelo servidor, com a fórmula do livro — ninguém erra a conta, e a mesa inteira vê a mudança na hora.',
     imagem: '/apresentacao/etapa-ficha.jpg',
-    alt: 'Ficha de Helena Duarte, ocultista com NEX 40%: círculo de atributos e barras de Vida 17/27, Sanidade 38/55 e Esforço 35/35',
+    alt: 'Ficha de Helena Duarte, ocultista com NEX 40%: círculo de atributos e Defesa 12',
     largura: 380,
     altura: 740,
   },

@@ -76,9 +76,9 @@ token=$(pedir "${json[@]}" -d "$conta" "$API/auth/cadastro" | campo token)
 [ -n "$token" ] || falha "cadastro não devolveu token"
 auth=(-H "Authorization: Bearer $token")
 sala=$(pedir "${auth[@]}" "${json[@]}" -d '{"nome":"Mesa","sistema":"ORDEM_PARANORMAL_1"}' "$API/salas" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
-imagem=$(pedir "${auth[@]}" -F nome=Mapa -F imagem=@../frontend/public/apresentacao/mesa.jpg "$API/salas/$sala/mapas" | campo imagemUrl)
+imagem=$(pedir "${auth[@]}" -F nome=Mapa -F imagem=@../frontend/public/apresentacao/etapa-mapa.jpg "$API/salas/$sala/mapas" | campo imagemUrl)
 [ -n "$imagem" ] || falha "o mapa não subiu"
-pedir "$API$imagem" | cmp - ../frontend/public/apresentacao/mesa.jpg || falha "a imagem servida é diferente da enviada"
+pedir "$API$imagem" | cmp - ../frontend/public/apresentacao/etapa-mapa.jpg || falha "a imagem servida é diferente da enviada"
 ok "conta, mesa e mapa"
 
 echo "== vídeo por TURN"
@@ -116,7 +116,7 @@ echo RESTAURAR | bash restaurar.sh "$id" >"$tmp/restauracao" 2>&1 || { cat "$tmp
 entrou=$(pedir "${json[@]}" -d '{"email":"marta@teste.local","senha":"Senha-de-teste-1"}' "$API/auth/login" | campo token)
 [ -n "$entrou" ] || falha "a conta não voltou"
 tem "$(pedir -H "Authorization: Bearer $entrou" "$API/salas/$sala/mapas")" "$imagem"
-pedir "$API$imagem" | cmp - ../frontend/public/apresentacao/mesa.jpg || falha "a imagem não voltou igual"
+pedir "$API$imagem" | cmp - ../frontend/public/apresentacao/etapa-mapa.jpg || falha "a imagem não voltou igual"
 
 # Cópias antigas não somem quando a rotina volta depois de mais de um mês parada.
 docker compose exec -T copia sh -c 'echo x >/tmp/x && restic backup --quiet --time "2020-01-01 00:00:00" /tmp/x' >/dev/null
