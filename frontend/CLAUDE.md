@@ -72,7 +72,7 @@ Referência visual: `preview.webp` (no Project do Claude). Estrutura-alvo:
 
 - **Foco:** `services/foco.ts` devolve o foco quando o elemento some ou desabilita. Parte nova da tela que pode sumir com o foco dentro leva `data-reserva="<id de quem recebe>"`. Não use `focus:outline-none` junto de `focus-visible:outline-*`: no Tailwind v4 o contorno some.
 - **Anúncios:** região `role="status"` fica sempre na página; se nascer junto com o texto, não é lida. Botão cujo texto é um valor leva esse valor no `aria-label`, fora de parênteses.
-- **Teste de tela:** `npm run test:e2e` (`e2e/mesa.spec.ts`), mestre e jogador na mesma mesa; acha os elementos por papel e nome acessível, então mudar um nome falado pode quebrá-lo.
+- **Teste de tela:** `npm run test:e2e`, mestre e jogador na mesma mesa: `mesa.spec.ts` (Ordem), `quinta-edicao.spec.ts` e `senha.spec.ts`, com as peças comuns em `e2e/apoio.ts`. Juntos gastam 9 dos 10 pedidos por minuto de `/auth`: roteiro novo que cadastre gente precisa contar isso. Acha os elementos por papel e nome acessível, então mudar um nome falado pode quebrá-lo.
 
 ## Mapa e vídeo no cliente (Etapa 10)
 

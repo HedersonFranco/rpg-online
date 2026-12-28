@@ -1,61 +1,11 @@
-import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
+import { abrirAba, conversa, dizer, mesaParaDois, recursos, turno } from './apoio.ts'
 
 // O fluxo principal, com o mestre e um jogador em navegadores separados. /auth aceita 10 pedidos por minuto
 // por IP: este roteiro gasta 2 cadastros e o /auth/me de cada página aberta não conta.
 
-function vigiarErros(pagina: Page, quem: string, erros: string[]) {
-  pagina.on('console', (m) => { if (m.type() === 'error') erros.push(`${quem}: ${m.text()}`) })
-  pagina.on('pageerror', (e) => erros.push(`${quem}: ${e.message}`))
-}
-
-async function cadastrar(pagina: Page, nome: string) {
-  await pagina.goto('/cadastro')
-  await pagina.getByLabel('Nome', { exact: true }).fill(nome)
-  await pagina.getByLabel('Email').fill(`${randomUUID()}@teste.local`)
-  await pagina.getByLabel('Senha', { exact: true }).fill('Senha-de-teste-1')
-  await pagina.getByRole('button', { name: 'Criar conta' }).click()
-  await expect(pagina.getByRole('heading', { name: 'Suas mesas' })).toBeVisible()
-}
-
-const aoVivo = (pagina: Page) => expect(pagina.getByRole('status', { name: 'Conexão: Ao vivo' })).toBeVisible()
-const abrirAba = (pagina: Page, nome: string) => pagina.getByRole('tab', { name: nome, exact: true }).click()
-const recursos = (pagina: Page) => pagina.getByRole('group', { name: 'Recursos' })
-const conversa = (pagina: Page) => pagina.getByRole('log', { name: 'Mensagens' })
-const turno = (pagina: Page) => pagina.getByRole('region', { name: 'Turno' })
-
-async function dizer(pagina: Page, texto: string) {
-  await pagina.getByLabel('Mensagem', { exact: true }).fill(texto)
-  await pagina.getByRole('button', { name: 'Enviar', exact: true }).click()
-}
-
 test('mestre e jogador jogam uma mesa de Ordem Paranormal RPG', async ({ browser }) => {
-  const erros: string[] = []
-  const contextoMestre = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] })
-  const contextoJogador = await browser.newContext()
-  const mestre = await contextoMestre.newPage()
-  const jogador = await contextoJogador.newPage()
-  vigiarErros(mestre, 'mestre', erros)
-  vigiarErros(jogador, 'jogador', erros)
-
-  await test.step('os dois se cadastram', async () => {
-    await cadastrar(mestre, 'Marta')
-    await cadastrar(jogador, 'Joel')
-  })
-
-  await test.step('o mestre cria a mesa e o jogador entra pelo convite', async () => {
-    await mestre.getByLabel('Nome da mesa').fill('Mesa de teste')
-    await mestre.getByLabel('Sistema de regras').selectOption('ORDEM_PARANORMAL_1')
-    await mestre.getByRole('button', { name: 'Criar mesa' }).click()
-    await aoVivo(mestre)
-    await mestre.getByRole('button', { name: 'Copiar convite' }).click()
-    await expect(mestre.getByRole('button', { name: 'Link copiado!' })).toBeVisible()
-    const convite = await mestre.evaluate<string>('navigator.clipboard.readText()')
-
-    await jogador.goto(convite)
-    await expect(jogador.getByRole('heading', { name: 'Mesa de teste' })).toBeVisible()
-    await aoVivo(jogador)
-  })
+  const { mestre, jogador, erros, fechar } = await mesaParaDois(browser, 'Mesa de teste', 'ORDEM_PARANORMAL_1')
 
   await test.step('o jogador cria a ficha', async () => {
     await jogador.getByRole('button', { name: 'Novo agente' }).click()
@@ -78,7 +28,7 @@ test('mestre e jogador jogam uma mesa de Ordem Paranormal RPG', async ({ browser
 
   await test.step('o mestre mostra um mapa com o token da ficha', async () => {
     await mestre.getByRole('navigation', { name: 'Vistas da mesa' }).getByRole('button', { name: 'Mapas' }).click()
-    await mestre.getByLabel(/^Imagem/).setInputFiles('public/apresentacao/mesa.jpg')
+    await mestre.getByLabel(/^Imagem/).setInputFiles('public/apresentacao/etapa-mapa.jpg')
     await mestre.getByLabel('Nome', { exact: true }).fill('Galpão')
     await mestre.getByRole('button', { name: 'Enviar mapa' }).click()
     await mestre.getByRole('button', { name: 'Mostrar na mesa' }).click()
@@ -146,6 +96,5 @@ test('mestre e jogador jogam uma mesa de Ordem Paranormal RPG', async ({ browser
   })
 
   expect(erros).toEqual([])
-  await contextoMestre.close()
-  await contextoJogador.close()
+  await fechar()
 })
