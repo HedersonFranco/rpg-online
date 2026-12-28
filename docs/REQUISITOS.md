@@ -191,4 +191,4 @@ motor de cálculo para NPCs; outros sistemas além de Ordem Paranormal e da quin
 
 ## 6. Pendências para o lançamento
 
-Em [LANCAMENTO.md](LANCAMENTO.md), com a ordem e o passo a passo.
+Acompanhadas fora deste repositório.
