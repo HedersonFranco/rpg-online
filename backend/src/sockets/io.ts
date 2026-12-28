@@ -1,10 +1,11 @@
 import type { Server as HttpServer } from 'node:http'
 import { Server } from 'socket.io'
-import { verificarToken } from '../lib/jwt.js'
-import { registrarServidorSocket } from './emissor.js'
+import { lerSessao } from '../lib/sessao.js'
+import { nomeUsuarioSocket, registrarServidorSocket } from './emissor.js'
 import { registrarEventosDaSala } from './salaSocket.js'
 
 const EVENTOS_POR_SEGUNDO = 60
+const RECONFERIR_SESSAO_MS = 15_000
 
 export function iniciarSocket(httpServer: HttpServer, origin: '*' | string[]) {
   const io = new Server(httpServer, {
@@ -15,16 +16,17 @@ export function iniciarSocket(httpServer: HttpServer, origin: '*' | string[]) {
     pingTimeout: 5_000,
   })
 
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     try {
-      const token = socket.handshake.auth?.token
-      if (typeof token !== 'string') throw new Error('sem token')
-      const { usuarioId, exp } = verificarToken(token)
-      socket.data.usuarioId = usuarioId
-      socket.data.expiraEm = exp * 1000
+      const sessao = await lerSessao(socket.handshake.auth?.token)
+      if (!sessao) return next(new Error('nao_autenticado'))
+      socket.data.usuarioId = sessao.usuarioId
+      socket.data.expiraEm = sessao.exp * 1000
       next()
-    } catch {
-      next(new Error('nao_autenticado'))
+    } catch (erro) {
+      // Banco fora do ar não é sessão encerrada: com "nao_autenticado" a tela sairia da conta.
+      console.error(erro)
+      next(new Error('indisponivel'))
     }
   })
 
@@ -32,7 +34,21 @@ export function iniciarSocket(httpServer: HttpServer, origin: '*' | string[]) {
     // O JWT expira, a conexão não: sem isto, uma aba aberta seguiria na mesa para sempre. O cliente
     // tenta reconectar, o token vencido é recusado no aperto de mão e a aba volta para o login.
     const prazo = setTimeout(() => socket.disconnect(true), socket.data.expiraEm - Date.now())
-    socket.on('disconnect', () => clearTimeout(prazo))
+
+    // Trocar a senha pela API já derruba as conexões (derrubarConexoes). Conferir aqui pega o que ela não alcança: a
+    // troca no meio do aperto de mão e a feita por outro processo (scripts/redefinir-senha.ts).
+    void socket.join(nomeUsuarioSocket(socket.data.usuarioId))
+    const conferir = () => lerSessao(socket.handshake.auth.token).then(
+      (sessao) => { if (!sessao) socket.disconnect(true) },
+      () => {}, // banco fora do ar: fica para a próxima
+    )
+    void conferir()
+    const ronda = setInterval(conferir, RECONFERIR_SESSAO_MS)
+
+    socket.on('disconnect', () => {
+      clearTimeout(prazo)
+      clearInterval(ronda)
+    })
 
     // Teto por conexão contra flood. O uso mais intenso é arrastar token (~30 eventos/s).
     let inicioJanela = 0

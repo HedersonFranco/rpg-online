@@ -29,7 +29,8 @@ visual em [`DESIGN.md`](../DESIGN.md), decisões em [`CLAUDE.md`](../CLAUDE.md) 
 | RF04 | Sair da conta | E | ✅ | Etapa 8 |
 | RF05 | Página de apresentação pública (o que é, por que existe, para quem, como funciona) | I | ✅ | Etapa 11 (textos a reescrever pelo autor) |
 | RF56 | Apagar a própria conta, com a senha: as mesas da pessoa somem; nas dos outros, fichas e montarias passam para o dono da mesa | E | ✅ | 24/12/2026: `testes/conta.test.ts` e navegador com duas contas |
-| RF57 | Trocar a senha logado; script no servidor para quem a esqueceu | E | ✅ | 24/12/2026: `testes/conta.test.ts` e navegador |
+| RF57 | Trocar a senha logado, encerrando na hora as outras sessões | E | ✅ | 27/12/2026: `testes/sessao-e-email.test.ts` e `e2e/senha.spec.ts` |
+| RF58 | Recuperar a senha por email (link de 1 h, uso único); script no servidor como reserva | E | 🔄 | 27/12/2026: `testes/sessao-e-email.test.ts` com servidor de email de mentira. Falta enviar um email de verdade |
 
 ### 1.2 Mesas e membros
 
@@ -116,7 +117,7 @@ comparadas por script com o texto do SRD 5.2.1; API e socket com contas de mestr
 | RN12 | A rolagem não é gravada; só a última de cada mesa fica em memória. O chat é gravado (até 1000 caracteres). |
 | RN13 | Toda ação destrutiva pede confirmação. |
 | RN14 | A rolagem do mestre é secreta: só os mestres a recebem (e ela não fica como a última da mesa). Com o aviso ligado, os jogadores veem só uma frase, sem resultado. As rolagens dos jogadores e a Iniciativa que o mestre rola para as fichas deles são abertas para todos. Exceção (24/12/2026): na quinta edição, a salvaguarda contra a morte e o dado de vida rolados pelo mestre também são abertos, porque mudam a ficha, que todos veem. |
-| RN15 | Limites por mesa (05/11/2026, escolhidos medindo): 10 mapas, 100 tokens por mapa, 40 agentes, 100 entradas por ficha, 200 NPCs, 20 montarias, 100 pastas. Acima do limite, o pedido é recusado com mensagem que diz o que apagar; pedidos simultâneos não passam do limite. Números e medições no CLAUDE.md, "Limites por mesa". Nomes (mesa, agente, origem, trilha, NPC, pasta, mapa, objeto no mapa) têm até 100 caracteres, e os atributos do NPC até 4000 (12/11/2026). |
+| RN15 | Limites por mesa (05/11/2026, escolhidos medindo): 10 mapas, 100 tokens por mapa, 40 agentes, 100 entradas por ficha, 200 NPCs, 20 montarias, 100 pastas; 150 MB de imagens (27/12/2026). Acima do limite, o pedido é recusado com mensagem que diz o que apagar; pedidos simultâneos não passam do limite. Números e medições no CLAUDE.md, "Limites por mesa". Nomes (mesa, agente, origem, trilha, NPC, pasta, mapa, objeto no mapa) têm até 100 caracteres, e os atributos do NPC até 4000 (12/11/2026). |
 
 ---
 

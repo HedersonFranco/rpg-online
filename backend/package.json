@@ -25,6 +25,7 @@
     "express-rate-limit": "^8.7.0",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.4.0",
+    "nodemailer": "^11.4.1",
     "peer": "^1.0.2",
     "pg": "^8.23.0",
     "prisma": "^7.10.0",

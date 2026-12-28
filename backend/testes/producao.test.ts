@@ -19,6 +19,8 @@ describe.concurrent('configuração de produção', { timeout: 30_000 }, () => {
     ['produção sem CORS_ORIGIN', { NODE_ENV: 'production' }, 'CORS_ORIGIN ausente'],
     ['TRUST_PROXY=true', { TRUST_PROXY: 'true' }, 'TRUST_PROXY inválido'],
     ['TURN_URL sem TURN_SECRET', { TURN_URL: 'turn:turn.exemplo.com:3478', TURN_SECRET: '' }, 'TURN_SECRET ausente'],
+    ['SMTP_URL sem EMAIL_REMETENTE', { SMTP_URL: 'smtps://u:senha-do-smtp@smtp.exemplo:465' }, 'EMAIL_REMETENTE ausente'],
+    ['EMAIL_REMETENTE sem SMTP_URL', { EMAIL_REMETENTE: 'a@b.com' }, 'SMTP_URL ausente'],
     ['sem DATABASE_URL', { DATABASE_URL: '' }, 'DATABASE_URL ausente'],
   ])('%s: não sobe e diz por quê', async (_caso, env: Record<string, string>, mensagem) => {
     await expect(subir(env)).rejects.toThrow(mensagem)

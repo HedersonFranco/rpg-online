@@ -1,10 +1,11 @@
 import bcrypt from 'bcryptjs'
 import { prisma } from '../../lib/prisma.js'
-import { assinarToken } from '../../lib/jwt.js'
+import { assinarLinkDeSenha, assinarToken, lerDonoDoLink, linkDeSenhaVale } from '../../lib/jwt.js'
+import { emailLigado, enviarEmail, SITE } from '../../lib/email.js'
 import { removerArquivo } from '../../lib/armazenamento.js'
 import { AppError } from '../../errors/AppError.js'
 import { Prisma } from '../../generated/prisma/client.js'
-import { emitirParaSala, expulsarDaSala } from '../../sockets/emissor.js'
+import { derrubarConexoes, emitirParaSala, expulsarDaSala } from '../../sockets/emissor.js'
 import { deletarSala, membrosDaSala } from '../sala/sala.service.js'
 import { buscarFichaOuFalhar } from '../ficha/ficha.service.js'
 import { buscarFicha as buscarFichaDnd } from '../fichaDnd/fichaDnd.service.js'
@@ -32,7 +33,7 @@ export function faltasNaSenha(senha: string): string[] {
   return REGRAS_SENHA.filter((regra) => !regra.atende.test(senha)).map((regra) => regra.falta)
 }
 
-// Senha nova, no cadastro e na troca. O login não passa por aqui: contas antigas seguem entrando.
+// Senha nova, no cadastro, na troca e no link do email. O login não passa por aqui: contas antigas seguem entrando.
 function validarSenhaNova(senha: unknown): asserts senha is string {
   if (typeof senha !== 'string' || senha.length < SENHA_MIN) {
     throw new AppError(`Senha deve ter ao menos ${SENHA_MIN} caracteres`, 400)
@@ -51,6 +52,14 @@ export function normalizarEmail(email: unknown): string {
   return typeof email === 'string' ? email.trim().toLowerCase() : ''
 }
 
+function lerEmailValido(emailBruto: unknown): string {
+  const email = normalizarEmail(emailBruto)
+  if (email.length > EMAIL_MAX || !EMAIL_REGEX.test(email)) {
+    throw new AppError('Email inválido', 400)
+  }
+  return email
+}
+
 type UsuarioPublico = {
   id: string
   nome: string
@@ -63,16 +72,13 @@ function paraPublico(usuario: { id: string; nome: string; email: string }): Usua
 
 export async function cadastrar(nomeBruto: string, emailBruto: string, senha: string) {
   const nome = typeof nomeBruto === 'string' ? nomeBruto.trim() : ''
-  const email = normalizarEmail(emailBruto)
   if (!nome) {
     throw new AppError('Nome é obrigatório', 400)
   }
   if (nome.length > NOME_MAX) {
     throw new AppError(`Nome deve ter no máximo ${NOME_MAX} caracteres`, 400)
   }
-  if (email.length > EMAIL_MAX || !EMAIL_REGEX.test(email)) {
-    throw new AppError('Email inválido', 400)
-  }
+  const email = lerEmailValido(emailBruto)
   validarSenhaNova(senha)
 
   const existente = await prisma.usuario.findUnique({ where: { email } })
@@ -85,7 +91,7 @@ export async function cadastrar(nomeBruto: string, emailBruto: string, senha: st
     data: { nome, email, senha_hash },
   })
 
-  const token = assinarToken({ usuarioId: usuario.id })
+  const token = assinarToken({ usuarioId: usuario.id, sessao: usuario.sessao })
   return { usuario: paraPublico(usuario), token }
 }
 
@@ -102,11 +108,11 @@ export async function login(email: string, senha: string) {
     throw new AppError('Email ou senha inválidos', 401)
   }
 
-  const token = assinarToken({ usuarioId: usuario.id })
+  const token = assinarToken({ usuarioId: usuario.id, sessao: usuario.sessao })
   return { usuario: paraPublico(usuario), token }
 }
 
-// Conta apagada com o token ainda válido (24h): 401, que é o que faz a tela encerrar a sessão.
+// Conta apagada durante o próprio pedido (antes dele, quem barra é autenticar): 401, que é o que faz a tela encerrar a sessão.
 async function buscarOuFalhar(id: string) {
   const usuario = await prisma.usuario.findUnique({ where: { id } })
   if (!usuario) {
@@ -120,18 +126,80 @@ export async function buscarPorId(id: string) {
 }
 
 // Senha errada aqui é 400, nunca 401: com 401 a tela encerraria a sessão de quem só errou a digitação.
-async function conferirSenha(id: string, senha: unknown) {
+// Devolve o hash conferido.
+async function conferirSenha(id: string, senha: unknown): Promise<string> {
   const { senha_hash } = await buscarOuFalhar(id)
   if (!(await bcrypt.compare(typeof senha === 'string' ? senha : '', senha_hash))) {
     throw new AppError('Senha incorreta', 400)
   }
+  return senha_hash
 }
 
-// Os tokens já emitidos seguem valendo até vencer (24h): não há lista de sessões para derrubar.
+// Grava a senha e encerra todas as sessões, na mesma escrita. Só grava se a senha ainda for a que foi conferida
+// (`hashConferido`): de duas trocas ao mesmo tempo, uma vale e a outra recebe null. Devolve o número da sessão nova.
+async function gravarSenha(id: string, hashConferido: string, senhaNova: string): Promise<number | null> {
+  const [gravado] = await prisma.usuario.updateManyAndReturn({
+    where: { id, senha_hash: hashConferido },
+    data: { senha_hash: await bcrypt.hash(senhaNova, SALT_ROUNDS), sessao: { increment: 1 } },
+    select: { sessao: true },
+  })
+  if (!gravado) return null
+  derrubarConexoes(id)
+  return gravado.sessao
+}
+
+// Devolve um token novo: só quem trocou a senha continua dentro.
 export async function trocarSenha(id: string, senhaAtual: unknown, senhaNova: unknown) {
-  await conferirSenha(id, senhaAtual)
+  const hash = await conferirSenha(id, senhaAtual)
   validarSenhaNova(senhaNova)
-  await prisma.usuario.update({ where: { id }, data: { senha_hash: await bcrypt.hash(senhaNova, SALT_ROUNDS) } })
+  const sessao = await gravarSenha(id, hash, senhaNova)
+  if (sessao === null) throw new AppError('Senha incorreta', 400)
+  return { token: assinarToken({ usuarioId: id, sessao }) }
+}
+
+const ESPERA_ENTRE_EMAILS_MS = 2 * 60 * 1000
+// Contas que receberam o link há pouco. Em memória basta: se o servidor reiniciar, o pior é um email a mais.
+const linkRecente = new Set<string>()
+
+// Responde igual, e no mesmo tempo, exista ou não a conta: a busca e o envio correm depois da resposta.
+export function pedirLinkDeSenha(emailBruto: unknown) {
+  const email = lerEmailValido(emailBruto)
+  if (!emailLigado) {
+    throw new AppError('A recuperação por email não está ligada neste site. Fale com quem cuida dele.', 503)
+  }
+  enviarLinkDeSenha(email).catch((erro: { code?: string; responseCode?: number; name?: string }) => {
+    // Só os códigos: a mensagem do servidor de email pode repetir o endereço da pessoa.
+    console.error('Email de redefinição não enviado para', email.replace(/^(.).*@/, '$1***@'), erro.code ?? erro.name, erro.responseCode ?? '')
+  })
+}
+
+async function enviarLinkDeSenha(email: string) {
+  const usuario = await prisma.usuario.findUnique({ where: { email }, select: { id: true, senha_hash: true } })
+  if (!usuario || linkRecente.has(usuario.id)) return
+  linkRecente.add(usuario.id)
+  setTimeout(() => linkRecente.delete(usuario.id), ESPERA_ENTRE_EMAILS_MS).unref()
+  const link = `${SITE}/redefinir-senha#${assinarLinkDeSenha(usuario.id, usuario.senha_hash)}`
+  try {
+    // Sem o nome da pessoa: quem cria a conta escolhe o nome, e poderia usá-lo para pôr um recado na caixa de outra.
+    await enviarEmail(email, 'Criar outra senha no RPG Online', [
+      'Alguém pediu para criar outra senha para a sua conta no RPG Online. Se foi você, abra este link:',
+      link,
+      'Ele vale por 1 hora e só pode ser usado uma vez.',
+      'Se não foi você, ignore este email: sua senha continua a mesma.',
+    ].join('\n\n'))
+  } catch (erro) {
+    linkRecente.delete(usuario.id) // não chegou nada: a pessoa pode pedir de novo
+    throw erro
+  }
+}
+
+export async function redefinirSenha(token: unknown, senhaNova: unknown) {
+  const id = lerDonoDoLink(token)
+  const usuario = id && await prisma.usuario.findUnique({ where: { id }, select: { id: true, senha_hash: true } })
+  const linkInvalido = new AppError('Este link não vale mais. Peça outro.', 400)
+  if (!usuario || !linkDeSenhaVale(token as string, usuario.senha_hash)) throw linkInvalido
+  validarSenhaNova(senhaNova)
+  if (await gravarSenha(usuario.id, usuario.senha_hash, senhaNova) === null) throw linkInvalido
 }
 
 // Apaga a conta e o que é só da pessoa; o que faz parte da mesa dos outros passa para o dono da mesa.
@@ -167,6 +235,7 @@ export async function apagarConta(id: string, senha: unknown) {
     ...fichasDnd.map(async (f) => emitirParaSala(f.salaId, 'ficha:atualizada', { ficha: await buscarFichaDnd(f.id, f.sala.donoId) })),
   ])
   for (const aviso of avisos) if (aviso.status === 'rejected') console.error('Conta apagada, aviso à mesa falhou:', aviso.reason)
+  derrubarConexoes(id)
 }
 
 // Busca pelo usuário, não pelas mesas em que ainda é membro: quem saiu ou foi expulso deixou fichas para trás.

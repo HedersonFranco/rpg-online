@@ -149,6 +149,8 @@ model Usuario {
   nome       String
   email      String   @unique
   senha_hash String
+  // Vai dentro do JWT. Somar 1 (ao trocar a senha) recusa todos os tokens emitidos antes.
+  sessao     Int      @default(0)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 

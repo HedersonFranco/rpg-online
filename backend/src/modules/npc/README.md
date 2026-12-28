@@ -30,6 +30,7 @@ Quem não é mestre recebe `403`; não-membro, `404` (via `garantirMestre`).
   - Valores aceitos devem ser inteiros ≥ 0 ou `null`.
 - `atributos` é texto livre. Valores são gravados como enviados, sem cálculo.
 - **Avatar (RNF10, 10/11/2026):** só entra pelo `PUT /npcs/:id/avatar` — criação e PATCH ignoram `avatarUrl`. Mesma regra e mesmo motivo da ficha (ver `modules/ficha/README.md`): cada foto é um arquivo só deste NPC, e trocar, tirar ou apagar o NPC remove o antigo do disco.
+- Trocar a foto conta no teto de 150 MB de imagens da mesa, já descontando a antiga (`garantirEspaco()`); acima → `400`.
 - `pastaId`: `undefined` não mexe, `null` move para a raiz, string precisa ser pasta da mesma sala (`400` senão, via `validarPastaDaSala`).
 - Apagar o NPC deixa os tokens que apontavam para ele no mapa com `npcId = null` (`onDelete: SetNull`).
 - Tempo real (10/11/2026): editar o NPC ou trocar/tirar a foto emite `npc:atualizado` `{ npc: { id, nome, avatarUrl } }` — **só se o NPC tem token no mapa que está na mesa**, para o token mudar ao vivo. Fora do mapa ninguém é avisado: a lista de NPCs é material de preparo (spoiler).
@@ -46,4 +47,4 @@ Quem não é mestre recebe `403`; não-membro, `404` (via `garantirMestre`).
 
 ## Testes
 
-Sem testes automatizados. A foto e o `npc:atualizado` foram conferidos em 10/11/2026 pela API e pelo socket (nas 27 verificações da foto, ver `modules/ficha/README.md`: `403` do jogador, nada para os jogadores com o NPC fora do mapa, aviso só com `id`/`nome`/`avatarUrl` quando ele tem token, arquivo apagado ao trocar e ao apagar o NPC) e no navegador (token do NPC mudando na tela da jogadora; foto e × na linha da lista).
+`testes/espaco.test.ts`: a foto no teto de imagens da mesa. A foto e o `npc:atualizado` foram conferidos em 10/11/2026 pela API e pelo socket (nas 27 verificações da foto, ver `modules/ficha/README.md`: `403` do jogador, nada para os jogadores com o NPC fora do mapa, aviso só com `id`/`nome`/`avatarUrl` quando ele tem token, arquivo apagado ao trocar e ao apagar o NPC) e no navegador (token do NPC mudando na tela da jogadora; foto e × na linha da lista).

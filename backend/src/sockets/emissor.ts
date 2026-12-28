@@ -15,6 +15,15 @@ export function emitirParaSala(salaId: string, evento: string, dados: unknown) {
   servidor?.to(nomeSalaSocket(salaId)).emit(evento, dados)
 }
 
+// Cada conexão entra nesta sala de socket (io.ts), para dar para derrubar todas as de uma pessoa.
+export const nomeUsuarioSocket = (usuarioId: string) => `usuario:${usuarioId}`
+
+// Senha trocada ou conta apagada: fecha todas as conexões da pessoa. A aba tenta reconectar sozinha e, se o token dela
+// não vale mais, volta para o login.
+export function derrubarConexoes(usuarioId: string) {
+  servidor?.in(nomeUsuarioSocket(usuarioId)).disconnectSockets(true)
+}
+
 // Tira um usuário da sala em tempo real (expulso, banido ou saiu sozinho): avisa as abas dele, remove-as da sala
 // de socket e do vídeo, e reenvia a presença de vídeo para quem ficou. Sem isso, a aba aberta de
 // quem saiu continuaria recebendo e mandando eventos da mesa até recarregar.

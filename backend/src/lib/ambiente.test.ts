@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { exigirDatabaseUrl, lerCorsOrigin, lerTrustProxy, lerTurn } from './ambiente.js'
+import { exigirDatabaseUrl, lerCorsOrigin, lerEmail, lerSite, lerTrustProxy, lerTurn } from './ambiente.js'
 
 describe('lerCorsOrigin', () => {
   it('lista separada por vírgula, com espaços', () => {
@@ -50,6 +50,32 @@ describe('lerTurn', () => {
   it.each(['t.com:3478', 'turn://t.com', 'turn::3478', 'stun:t.com', 'turn:t.com?transport=tls'])('"%s" não é URL de TURN', (url) => {
     expect(() => lerTurn({ TURN_URL: `turn:ok.com,${url}`, TURN_SECRET })).toThrow('TURN_URL inválida')
   })
+})
+
+describe('lerEmail', () => {
+  const url = 'smtps://u:segredo@smtp.com:465'
+
+  it('as duas ou nenhuma', () => {
+    expect(lerEmail({})).toBeNull()
+    expect(lerEmail({ SMTP_URL: '', EMAIL_REMETENTE: ' ' })).toBeNull()
+    expect(lerEmail({ SMTP_URL: url, EMAIL_REMETENTE: 'a@b.com' })).toEqual({ url, remetente: 'a@b.com' })
+    expect(lerEmail({ SMTP_URL: 'smtp://s.com:587', EMAIL_REMETENTE: 'RPG Online <a@b.com>' })?.remetente).toBe('RPG Online <a@b.com>')
+    expect(() => lerEmail({ SMTP_URL: url })).toThrow('EMAIL_REMETENTE ausente')
+    expect(() => lerEmail({ EMAIL_REMETENTE: 'a@b.com' })).toThrow('SMTP_URL ausente')
+  })
+
+  it.each(['smtp.com:465', 'https://u:segredo@smtp.com', 'smtps://', 'u:segredo@smtp.com'])('"%s" não é URL de SMTP, e o erro não a repete', (invalida) => {
+    expect(() => lerEmail({ SMTP_URL: invalida, EMAIL_REMETENTE: 'a@b.com' })).toThrow(/^(?!.*segredo)SMTP_URL inválida/)
+  })
+
+  it.each(['a', 'RPG Online', 'RPG <a@b.com', 'a@b.com>', 'a@b.com, c@d.com'])('"%s" não é remetente', (remetente) => {
+    expect(() => lerEmail({ SMTP_URL: url, EMAIL_REMETENTE: remetente })).toThrow('EMAIL_REMETENTE inválido')
+  })
+})
+
+it('lerSite: a primeira origem; fora de produção, sem CORS_ORIGIN, o site local', () => {
+  expect(lerSite({ CORS_ORIGIN: 'https://a.com,https://b.com' })).toBe('https://a.com')
+  expect(lerSite({})).toBe('http://localhost:5173')
 })
 
 it('sem DATABASE_URL, lança', () => {

@@ -3,14 +3,14 @@ import { AppError } from '../../errors/AppError.js'
 import { gerarConvite, validarConvite } from '../../engine/convite.js'
 import { emitirParaSala, encerrarSala, esquecerPermissoes, expulsarDaSala } from '../../sockets/emissor.js'
 import { removerArquivo } from '../../lib/armazenamento.js'
-import { criarNoLimite, nomeObrigatorio, travar } from '../../lib/limites.js'
+import { criarNoLimite, imagensDaMesa, nomeObrigatorio, travar } from '../../lib/limites.js'
 import { Prisma } from '../../generated/prisma/client.js'
 
 // Entrar por convite e remover/banir pegam a mesma trava: sem ela, quem é banido no meio da própria
 // entrada passaria pela conferência do banimento antes de ele existir e voltaria à mesa.
 const travaMembros = (salaId: string) => `membros:${salaId}`
 
-// Conta apagada durante o pedido, ou token dela ainda válido em outra aba: a chave estrangeira recusa.
+// Conta apagada durante o pedido: a chave estrangeira recusa.
 function recusarSemConta(erro: unknown): never {
   if (erro instanceof Prisma.PrismaClientKnownRequestError && erro.code === 'P2003') {
     throw new AppError('Algo mudou durante o pedido. Recarregue a página e tente de novo.', 409)
@@ -106,18 +106,15 @@ export async function deletarSala(salaId: string, usuarioId: string) {
     throw new AppError('Apenas o dono pode deletar a sala', 403)
   }
 
-  // Imagens de mapas, montarias e avatares ficam no disco (ou S3), fora do cascade do banco: guarda antes, remove depois.
-  const comAvatar = { where: { salaId, avatarUrl: { not: null } }, select: { avatarUrl: true } } as const
-  const [mapas, montarias, fichas, fichasDnd, npcs] = await Promise.all([
-    prisma.mapa.findMany({ where: { salaId }, select: { imagemUrl: true } }),
-    prisma.montaria.findMany({ where: { salaId }, select: { imagemUrl: true } }),
-    prisma.ficha.findMany(comAvatar),
-    prisma.fichaDnd.findMany(comAvatar),
-    prisma.npc.findMany(comAvatar),
-  ])
-  await prisma.sala.delete({ where: { id: salaId } })
+  // As imagens ficam no disco (ou S3), fora do cascade do banco: guarda a lista antes, remove depois.
+  // Com a trava dos envios: sem ela, uma imagem gravada entre a lista e o apagar ficaria no disco para sempre.
+  const arquivos = await prisma.$transaction(async (tx) => {
+    await travar(tx, salaId)
+    const imagens = await imagensDaMesa(tx, salaId)
+    await tx.sala.delete({ where: { id: salaId } })
+    return imagens
+  }, { maxWait: 10_000 })
   await encerrarSala(salaId)
-  const arquivos = [...mapas.map((m) => m.imagemUrl), ...montarias.map((m) => m.imagemUrl), ...[...fichas, ...fichasDnd, ...npcs].map((a) => a.avatarUrl!)]
   await Promise.all(arquivos.map(removerArquivo))
 }
 

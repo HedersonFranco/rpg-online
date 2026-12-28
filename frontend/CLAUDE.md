@@ -92,6 +92,8 @@ frontend/
     │   ├── Login/          ← + LayoutAuth (compartilhado com Cadastro)
     │   ├── Cadastro/
     │   ├── Conta/          ← /conta: trocar senha, apagar a conta
+    │   ├── EsqueciSenha/   ← /esqueci-senha: pede o link por email
+    │   ├── RedefinirSenha/ ← /redefinir-senha#TOKEN: o token sai da barra e fica no estado do histórico
     │   ├── ListaSalas/
     │   ├── Sala/           ← mesa + BotaoConvite
     │   └── Convite/        ← /convite/:token (link de convite)

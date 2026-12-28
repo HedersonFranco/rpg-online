@@ -34,6 +34,14 @@ export function limparToken() {
   }
 }
 
+// Trocar a senha invalida o token `usado` um instante antes de o novo chegar a este navegador. Por isso, antes de dar
+// a sessão por encerrada, espera até 1 s. true: já há outro token guardado, é só repetir com ele.
+export async function chegouTokenNovo(usado: string | null): Promise<boolean> {
+  for (let i = 0; i < 10 && lerToken() === usado; i++) await new Promise((r) => setTimeout(r, 100))
+  const atual = lerToken()
+  return atual !== null && atual !== usado
+}
+
 let aoExpirarSessao: (() => void) | null = null
 
 export function registrarAoExpirarSessao(callback: (() => void) | null) {
@@ -46,7 +54,8 @@ export function mensagemDeErro(erro: unknown): string {
 }
 
 export async function api<T>(caminho: string, opcoes: { method?: string; body?: unknown } = {}): Promise<T> {
-  const token = lerToken()
+  // O login não leva token: senha errada ali é 401 e apagaria a sessão que outra aba abriu neste navegador.
+  const token = caminho === '/auth/login' ? null : lerToken()
   // FormData (upload) vai cru: o navegador monta o multipart e o boundary do Content-Type.
   const ehFormulario = opcoes.body instanceof FormData
 
@@ -72,8 +81,12 @@ export async function api<T>(caminho: string, opcoes: { method?: string; body?: 
   const dados = await resposta.json().catch(() => null)
 
   if (!resposta.ok) {
-    // 401 com token = sessão expirada (JWT de 24h). Sem token é só senha errada no login.
-    if (resposta.status === 401 && token) aoExpirarSessao?.()
+    if (resposta.status === 401) {
+      if (token && (await chegouTokenNovo(token))) return api<T>(caminho, opcoes)
+      // Também vale sem token (outra aba encerrou a sessão). Mas nunca apaga um token que não foi o recusado,
+      // como o de quem entrou em outra aba enquanto aqui a senha do login estava errada.
+      if ((lerToken() ?? token) === token) aoExpirarSessao?.()
+    }
     throw new ApiError(dados?.error ?? `Erro inesperado do servidor (${resposta.status}).`, resposta.status)
   }
 

@@ -1,10 +1,10 @@
 import { prisma } from '../../lib/prisma.js'
 import { AppError } from '../../errors/AppError.js'
-import { detectarTipoImagem, removerArquivo, salvarArquivo } from '../../lib/armazenamento.js'
+import { detectarTipoImagem, removerArquivo, salvarArquivo, semOrfao } from '../../lib/armazenamento.js'
 import { buscarSalaOuFalhar } from '../sala/sala.service.js'
 import { coordenadaValida, criarTokenNoMapa } from '../mapa/mapa.service.js'
 import { emitirParaSala } from '../../sockets/emissor.js'
-import { criarNoLimite, garantirVaga, LIMITES } from '../../lib/limites.js'
+import { criarNoLimite, garantirEspaco, garantirVaga, LIMITES } from '../../lib/limites.js'
 
 const LIMITE_NOME = 60
 const LIMITE_MONTARIAS = `Esta mesa já tem ${LIMITES.montariasPorMesa} montarias, o máximo. Apague uma para salvar outra.`
@@ -32,11 +32,12 @@ export async function criarMontaria(usuarioId: string, salaId: string, nome: unk
   const tipo = detectarTipoImagem(arquivo.buffer)
   if (!tipo) throw new AppError('A imagem precisa ser PNG, JPEG ou WebP', 400)
 
-  const montaria = await criarNoLimite(salaId, LIMITES.montariasPorMesa, LIMITE_MONTARIAS,
+  const imagemUrl = await salvarArquivo(arquivo.buffer, tipo)
+  const montaria = await semOrfao(imagemUrl, criarNoLimite(salaId, LIMITES.montariasPorMesa, LIMITE_MONTARIAS,
     (tx) => tx.montaria.count({ where: { salaId } }),
-    async (tx) => tx.montaria.create({
-      data: { salaId, usuarioId, nome: nome.trim(), imagemUrl: await salvarArquivo(arquivo.buffer, tipo) },
-      include: COM_AUTOR,
+    async (tx) => {
+      await garantirEspaco(tx, salaId, imagemUrl)
+      return tx.montaria.create({ data: { salaId, usuarioId, nome: nome.trim(), imagemUrl }, include: COM_AUTOR })
     }))
   emitirParaSala(salaId, 'montaria:criada', { montaria })
   return montaria

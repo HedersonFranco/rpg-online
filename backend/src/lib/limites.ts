@@ -1,4 +1,5 @@
 import { prisma } from './prisma.js'
+import { tamanhoDoArquivo } from './armazenamento.js'
 import { AppError } from '../errors/AppError.js'
 import type { Prisma } from '../generated/prisma/client.js'
 
@@ -11,6 +12,7 @@ export const LIMITES = {
   npcsPorMesa: 200,
   pastasPorMesa: 100,
   montariasPorMesa: 20,
+  bytesPorMesa: 150 * 1024 * 1024, // só imagens: mapas, montarias e fotos
 } as const
 
 type Tx = Prisma.TransactionClient
@@ -31,6 +33,37 @@ export function nomeObrigatorio(valor: unknown, mensagem: string): string {
 
 // Trava do Postgres por `chave` até o fim da transação: quem pedir a mesma chave espera.
 export const travar = (tx: Tx, chave: string) => tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${chave}))`
+
+// Todas as imagens da mesa: a soma do espaço e o apagar da mesa dependem desta lista. Tabela nova com imagem entra aqui.
+export async function imagensDaMesa(tx: Tx, salaId: string): Promise<string[]> {
+  const linhas = await tx.$queryRaw<{ url: string }[]>`
+    SELECT url FROM (
+      SELECT "imagemUrl" AS url FROM "Mapa" WHERE "salaId" = ${salaId}
+      UNION ALL SELECT "imagemUrl" FROM "Montaria" WHERE "salaId" = ${salaId}
+      UNION ALL SELECT "avatarUrl" FROM "Ficha" WHERE "salaId" = ${salaId}
+      UNION ALL SELECT "avatarUrl" FROM "FichaOP2" WHERE "salaId" = ${salaId}
+      UNION ALL SELECT "avatarUrl" FROM "FichaDnd" WHERE "salaId" = ${salaId}
+      UNION ALL SELECT "avatarUrl" FROM "Npc" WHERE "salaId" = ${salaId}
+    ) imagens WHERE url IS NOT NULL`
+  return linhas.map((l) => l.url)
+}
+
+const emMB = (bytes: number) => `${(bytes / 1024 / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`
+
+// Antes de gravar no banco uma imagem que já está no disco (`nova`); `antiga` é a que ela substitui. Pega a trava da
+// mesa: sem ela, dois envios ao mesmo tempo contariam o mesmo espaço livre.
+export async function garantirEspaco(tx: Tx, salaId: string, nova: string, antiga: string | null = null) {
+  await travar(tx, salaId)
+  if (!(await tx.sala.count({ where: { id: salaId } }))) throw new AppError('Sala não encontrada', 404) // apagada durante o envio
+  const tamanhos = await Promise.all((await imagensDaMesa(tx, salaId)).map(tamanhoDoArquivo))
+  const uso = tamanhos.reduce((soma, t) => soma + t, 0)
+  const entra = await tamanhoDoArquivo(nova)
+  const sai = antiga ? await tamanhoDoArquivo(antiga) : 0
+  if (uso - sai + entra > LIMITES.bytesPorMesa) {
+    throw new AppError(
+      `As imagens desta mesa ocupam ${emMB(uso)} do limite de ${emMB(LIMITES.bytesPorMesa)}, e esta, de ${emMB(entra)}, não cabe. Apague um mapa, uma montaria ou uma foto de ficha ou NPC para abrir espaço.`, 400)
+  }
+}
 
 // Conta e cria na mesma transação, com a trava por `chave` (a mesa, o mapa, a ficha):
 // sem ela, dois pedidos ao mesmo tempo contariam 9 de 10 e os dois criariam.

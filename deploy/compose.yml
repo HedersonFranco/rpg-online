@@ -22,6 +22,8 @@ x-api: &api
     UPLOADS_DIR: /dados/uploads
     TURN_URL: turn:${TURN_DOMINIO:?preencha em deploy/.env}:3478?transport=udp,turn:${TURN_DOMINIO}:3478?transport=tcp
     TURN_SECRET: ${TURN_SECRET:?preencha em deploy/.env}
+    SMTP_URL: ${SMTP_URL:-}
+    EMAIL_REMETENTE: ${EMAIL_REMETENTE:-}
 
 services:
   postgres:

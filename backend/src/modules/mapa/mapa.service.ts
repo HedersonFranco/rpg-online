@@ -1,9 +1,9 @@
 import { prisma } from '../../lib/prisma.js'
 import { AppError } from '../../errors/AppError.js'
-import { detectarTipoImagem, removerArquivo, salvarArquivo } from '../../lib/armazenamento.js'
+import { detectarTipoImagem, removerArquivo, salvarArquivo, semOrfao } from '../../lib/armazenamento.js'
 import { buscarSalaOuFalhar, garantirMestre } from '../sala/sala.service.js'
 import { emitirParaSala } from '../../sockets/emissor.js'
-import { criarNoLimite, garantirVaga, LIMITES, nomeObrigatorio } from '../../lib/limites.js'
+import { criarNoLimite, garantirEspaco, garantirVaga, LIMITES, nomeObrigatorio } from '../../lib/limites.js'
 import type { Prisma } from '../../generated/prisma/client.js'
 
 // O que vai pro token é público pra mesa toda: da ficha, nome e PV (fichas já
@@ -67,9 +67,13 @@ export async function criarMapa(usuarioId: string, salaId: string, nomeEnviado: 
   const tipo = detectarTipoImagem(arquivo.buffer)
   if (!tipo) throw new AppError('Formato não suportado — envie PNG, JPG ou WebP', 400)
 
-  return criarNoLimite(salaId, LIMITES.mapasPorMesa, LIMITE_MAPAS,
+  const imagemUrl = await salvarArquivo(arquivo.buffer, tipo)
+  return semOrfao(imagemUrl, criarNoLimite(salaId, LIMITES.mapasPorMesa, LIMITE_MAPAS,
     (tx) => tx.mapa.count({ where: { salaId } }),
-    async (tx) => tx.mapa.create({ data: { salaId, nome, imagemUrl: await salvarArquivo(arquivo.buffer, tipo) } }))
+    async (tx) => {
+      await garantirEspaco(tx, salaId, imagemUrl)
+      return tx.mapa.create({ data: { salaId, nome, imagemUrl } })
+    }))
 }
 
 // Montaria conta junto com os outros tokens: é a quantidade no mapa que pesa ao arrastar.

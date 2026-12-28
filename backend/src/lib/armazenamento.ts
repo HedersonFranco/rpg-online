@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, unlink, writeFile } from 'node:fs/promises'
+import { mkdir, stat, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { AppError } from '../errors/AppError.js'
 
@@ -7,6 +7,8 @@ import { AppError } from '../errors/AppError.js'
 // reescrever este módulo — quem chama só vê uma URL.
 export const PASTA_UPLOADS = path.resolve(process.env.UPLOADS_DIR ?? 'uploads')
 const PREFIXO_URL = '/uploads/'
+// basename: uma URL adulterada no banco não consegue apontar pra fora da pasta.
+const caminho = (url: string) => path.join(PASTA_UPLOADS, path.basename(url))
 
 export type TipoImagem = 'png' | 'jpg' | 'webp'
 
@@ -24,9 +26,9 @@ export function detectarTipoImagem(conteudo: Buffer): TipoImagem | null {
 
 export async function salvarArquivo(conteudo: Buffer, extensao: TipoImagem): Promise<string> {
   await mkdir(PASTA_UPLOADS, { recursive: true })
-  const nome = `${randomUUID()}.${extensao}`
-  await writeFile(path.join(PASTA_UPLOADS, nome), conteudo)
-  return PREFIXO_URL + nome
+  const url = `${PREFIXO_URL}${randomUUID()}.${extensao}`
+  await semOrfao(url, writeFile(caminho(url), conteudo)) // disco cheio deixaria um pedaço do arquivo
+  return url
 }
 
 // Imagem que veio do formulário (multer): confere o tipo pelos bytes, grava e devolve a URL.
@@ -39,6 +41,16 @@ export async function salvarImagemEnviada(arquivo: Express.Multer.File | undefin
 
 export async function removerArquivo(url: string) {
   if (!url.startsWith(PREFIXO_URL)) return
-  // basename: uma URL adulterada no banco não consegue apontar pra fora da pasta.
-  await unlink(path.join(PASTA_UPLOADS, path.basename(url))).catch(() => {})
+  await unlink(caminho(url)).catch(() => {})
+}
+
+// Se a gravação que usaria este arquivo falhar, ele sai do disco.
+export const semOrfao = <T>(url: string | null, gravacao: Promise<T>) => gravacao.catch(async (erro: unknown) => {
+  if (url) await removerArquivo(url)
+  throw erro
+})
+
+// Arquivo que sumiu do disco não ocupa espaço: conta como 0.
+export async function tamanhoDoArquivo(url: string): Promise<number> {
+  return stat(caminho(url)).then((s) => s.size, () => 0)
 }

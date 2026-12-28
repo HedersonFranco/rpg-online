@@ -131,11 +131,11 @@ describe('apagar a conta', () => {
     })
     await expect.poll(() => eventos.membros?.toSorted()).toEqual([dono.id, beto.id].toSorted())
 
-    // O token ainda é válido por até 24h: 401 (e não 404 nem 500) é o que leva a tela para o login.
+    // O token ainda não venceu: 401 (e não 404 nem 500) é o que leva a tela para o login.
     expect((await servidor.pedir(ana, 'GET', '/auth/me')).status).toBe(401)
     expect((await servidor.pedir(ana, 'DELETE', '/auth/me', { senha: SENHA })).status).toBe(401)
-    expect((await servidor.pedir(ana, 'POST', '/salas', { nome: 'Fantasma', sistema: 'DND_2024' })).status).toBe(409)
-    expect((await servidor.pedir(ana, 'POST', '/salas/entrar', { token: atual.conviteToken })).status).toBe(409)
+    expect((await servidor.pedir(ana, 'POST', '/salas', { nome: 'Fantasma', sistema: 'DND_2024' })).status).toBe(401)
+    expect((await servidor.pedir(ana, 'POST', '/salas/entrar', { token: atual.conviteToken })).status).toBe(401)
   }, 30_000)
 
   it('criar mesas e entrar em outra durante o pedido nunca dá 500, e repetir termina', async () => {
@@ -169,11 +169,9 @@ describe('trocar a senha', () => {
     expect((await trocar(SENHA, 12345678)).status).toBe(400)
     expect(await entrarComSenha(ana.email, SENHA)).toBe(200)
 
-    expect((await trocar(SENHA, 'Nova#2026')).status).toBe(204)
+    expect((await trocar(SENHA, 'Nova#2026')).status).toBe(200)
     expect(await entrarComSenha(ana.email, SENHA)).toBe(401)
     expect(await entrarComSenha(ana.email, 'Nova#2026')).toBe(200)
-    // A sessão que já estava aberta segue.
-    expect((await servidor.pedir(ana, 'GET', '/auth/me')).status).toBe(200)
   })
 
   it('o script de redefinição gera uma senha que entra; email sem conta sai com erro', async () => {

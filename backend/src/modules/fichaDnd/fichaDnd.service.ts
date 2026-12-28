@@ -1,7 +1,7 @@
 import { prisma } from '../../lib/prisma.js'
 import { AppError } from '../../errors/AppError.js'
-import { removerArquivo, salvarImagemEnviada } from '../../lib/armazenamento.js'
-import { criarNoLimite, garantirVaga, LIMITES, travar } from '../../lib/limites.js'
+import { removerArquivo, salvarImagemEnviada, semOrfao } from '../../lib/armazenamento.js'
+import { criarNoLimite, garantirEspaco, garantirVaga, LIMITES, travar } from '../../lib/limites.js'
 import { emitirParaSala } from '../../sockets/emissor.js'
 import { buscarSalaOuFalhar } from '../sala/sala.service.js'
 import { garantirAutorizacaoEdicao, validarIdsDeFichas } from '../ficha/ficha.service.js'
@@ -206,13 +206,11 @@ export async function removerFicha(fichaId: string, usuarioId: string) {
 // Avatar só por aqui, nunca pelo PATCH: cada foto é um arquivo só desta ficha (motivo em ficha.service.ts).
 async function gravarAvatar(fichaId: string, usuarioId: string, avatarUrl: string | null) {
   let antigo: string | null = null
-  const resposta = await alterar(fichaId, usuarioId, (tx, ficha) => {
+  const resposta = await semOrfao(avatarUrl, alterar(fichaId, usuarioId, async (tx, ficha) => {
     antigo = ficha.avatarUrl
-    return gravar(tx, fichaId, { avatarUrl })
-  }).catch(async (erro) => {
-    if (avatarUrl) await removerArquivo(avatarUrl)
-    throw erro
-  })
+    if (avatarUrl) await garantirEspaco(tx, ficha.salaId, avatarUrl, antigo)
+    await gravar(tx, fichaId, { avatarUrl })
+  }))
   if (antigo) await removerArquivo(antigo)
   return resposta
 }
