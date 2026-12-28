@@ -103,6 +103,42 @@ it('envios simultâneos de todos os tipos não furam o teto', async () => {
   expect((await noDisco()).length).toBe(antes + 2)
 }, 30_000)
 
+it('fotos simultâneas em fichas 5E diferentes não furam o teto', async () => {
+  // Cada ficha 5E tem a própria trava; quem segura o total é a da mesa.
+  const mesa = await criarMesa()
+  const { mestre, salaId } = mesa
+  await prisma.mapa.create({ data: { salaId, nome: 'm', imagemUrl: await arquivo(LIMITES.bytesPorMesa - 5 * MB) } })
+  const { for: forca, des, con, int, sab, car } = ATRIBUTOS
+  const fichas = await Promise.all(Array.from({ length: 6 }, () => prisma.fichaDnd.create({
+    data: { salaId, usuario_id: mestre.id, nome: 'X', pv_atual: 1, pv_maximo_cache: 1, especie: 'x', antecedente: 'x', for: forca, des, con, int, sab, car, classes: { create: { classe: 'GUERREIRO', nivel: 1, ordem: 0 } } },
+  })))
+  const respostas = await Promise.all(fichas.map((f) => enviar(mestre, ['PUT', `/fichas-dnd/${f.id}/avatar`], 2 * MB)))
+  expect(respostas.map((r) => r.status).sort()).toEqual([200, 200, 400, 400, 400, 400])
+}, 30_000)
+
+it('apagar durante um envio não deixa imagem no disco nem dá erro 500', async () => {
+  const antes = (await noDisco()).length
+  const status: number[] = []
+  // A corrida depende do instante: várias rodadas, com o apagar saindo um pouco mais tarde a cada uma.
+  for (let i = 0; i < 12; i++) {
+    const mesa = await criarMesa()
+    const apagar = async (caminho: string) => {
+      await new Promise((r) => setTimeout(r, i * 2))
+      return servidor.pedir(mesa.mestre, 'DELETE', caminho)
+    }
+    const { mapa, montaria, ficha, npc } = caminhos(mesa)
+    const primeira = await Promise.all([
+      enviar(mesa.mestre, ficha, 1000), apagar(`/fichas/${mesa.ficha}`), enviar(mesa.mestre, npc, 1000), apagar(`/npcs/${mesa.npc}`),
+    ])
+    const segunda = await Promise.all([
+      enviar(mesa.mestre, mapa, 1000), enviar(mesa.mestre, montaria, 1000), enviar(mesa.mestre, caminhos(mesa).dnd, 1000), apagar(`/salas/${mesa.salaId}`),
+    ])
+    status.push(...[...primeira, ...segunda].map((r) => r.status))
+  }
+  expect(status.filter((s) => s >= 500)).toEqual([])
+  expect((await noDisco()).length).toBe(antes)
+}, 60_000)
+
 it('trocas simultâneas da mesma foto deixam um arquivo só', async () => {
   const mesa = await criarMesa()
   const antes = (await noDisco()).length

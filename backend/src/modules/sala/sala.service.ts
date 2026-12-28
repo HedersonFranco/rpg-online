@@ -107,8 +107,13 @@ export async function deletarSala(salaId: string, usuarioId: string) {
   }
 
   // As imagens ficam no disco (ou S3), fora do cascade do banco: guarda a lista antes, remove depois.
-  const arquivos = await imagensDaMesa(prisma, salaId)
-  await prisma.sala.delete({ where: { id: salaId } })
+  // Com a trava dos envios: sem ela, uma imagem gravada entre a lista e o apagar ficaria no disco para sempre.
+  const arquivos = await prisma.$transaction(async (tx) => {
+    await travar(tx, salaId)
+    const imagens = await imagensDaMesa(tx, salaId)
+    await tx.sala.delete({ where: { id: salaId } })
+    return imagens
+  }, { maxWait: 10_000 })
   await encerrarSala(salaId)
   await Promise.all(arquivos.map(removerArquivo))
 }

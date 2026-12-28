@@ -54,6 +54,7 @@ const emMB = (bytes: number) => `${(bytes / 1024 / 1024).toLocaleString('pt-BR',
 // mesa: sem ela, dois envios ao mesmo tempo contariam o mesmo espaço livre.
 export async function garantirEspaco(tx: Tx, salaId: string, nova: string, antiga: string | null = null) {
   await travar(tx, salaId)
+  if (!(await tx.sala.count({ where: { id: salaId } }))) throw new AppError('Sala não encontrada', 404) // apagada durante o envio
   const tamanhos = await Promise.all((await imagensDaMesa(tx, salaId)).map(tamanhoDoArquivo))
   const uso = tamanhos.reduce((soma, t) => soma + t, 0)
   const entra = await tamanhoDoArquivo(nova)

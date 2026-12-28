@@ -54,7 +54,8 @@ export function mensagemDeErro(erro: unknown): string {
 }
 
 export async function api<T>(caminho: string, opcoes: { method?: string; body?: unknown } = {}): Promise<T> {
-  const token = lerToken()
+  // O login não leva token: senha errada ali é 401 e apagaria a sessão que outra aba abriu neste navegador.
+  const token = caminho === '/auth/login' ? null : lerToken()
   // FormData (upload) vai cru: o navegador monta o multipart e o boundary do Content-Type.
   const ehFormulario = opcoes.body instanceof FormData
 

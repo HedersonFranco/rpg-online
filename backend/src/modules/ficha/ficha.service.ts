@@ -376,17 +376,19 @@ export async function atualizarFicha(
 // Apagar agente: dono da ficha ou mestre. Perícias e entradas vão junto (cascata no banco) e os tokens
 // dele saem dos mapas — sem a ficha, o token viraria um objeto sem nome.
 export async function removerFicha(fichaId: string, usuarioId: string) {
-  const ficha = await fichaEditavel(fichaId, usuarioId)
-  const tokens = await prisma.token.findMany({ where: { fichaId }, select: { id: true } })
-  const [, apagadas] = await prisma.$transaction([
-    prisma.token.deleteMany({ where: { fichaId } }),
-    prisma.ficha.deleteMany({ where: { id: fichaId } }),
-  ])
-  // Dono e mestre apagando ao mesmo tempo: o segundo não acha mais a ficha.
-  if (apagadas.count === 0) throw new AppError('Ficha não encontrada', 404)
-  for (const { id } of tokens) emitirParaSala(ficha.salaId, 'token:removido', { tokenId: id })
-  emitirParaSala(ficha.salaId, 'ficha:removida', { fichaId })
-  if (ficha.avatarUrl) await removerArquivo(ficha.avatarUrl)
+  const { salaId } = await fichaEditavel(fichaId, usuarioId)
+  const { tokens, avatarUrl } = await prisma.$transaction(async (tx) => {
+    await travar(tx, salaId) // a dos envios: a foto que estiver chegando também é apagada
+    const ficha = await tx.ficha.findUnique({ where: { id: fichaId }, select: { avatarUrl: true, tokens: { select: { id: true } } } })
+    // Dono e mestre apagando ao mesmo tempo: o segundo não acha mais a ficha.
+    if (!ficha) throw new AppError('Ficha não encontrada', 404)
+    await tx.token.deleteMany({ where: { fichaId } })
+    await tx.ficha.delete({ where: { id: fichaId } })
+    return ficha
+  }, { maxWait: 10_000 })
+  for (const { id } of tokens) emitirParaSala(salaId, 'token:removido', { tokenId: id })
+  emitirParaSala(salaId, 'ficha:removida', { fichaId })
+  if (avatarUrl) await removerArquivo(avatarUrl)
 }
 
 // ── Avatar (RNF10) ───────────────────────────────────────────────────────────

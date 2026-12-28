@@ -47,7 +47,7 @@ export default function EsqueciSenha() {
         {erro && <Alerta tom="papel" mensagem={erro} />}
         {/* Não diz se a conta existe: a resposta é a mesma nos dois casos. */}
         <p role="status" className="text-sm break-words text-tinta-900">
-          {enviadoPara && `Se houver uma conta com ${enviadoPara}, o link chega em alguns minutos e vale 1 hora. Não chegou? Olhe o spam.`}
+          {enviadoPara && `Se houver uma conta com ${enviadoPara}, o link chega em alguns minutos e vale 1 hora. Não chegou? Olhe o spam ou peça de novo depois de 2 minutos.`}
         </p>
         <button type="submit" disabled={enviando} className={`${classeBotaoTinta} w-full`}>
           {mostrarSpinner && <Spinner tamanho="sm" />}

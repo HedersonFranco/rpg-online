@@ -40,4 +40,4 @@ Fichas da quinta edição (mesa `DND_2024`). O contrato — regras, campos, JSON
 
 ## Testes
 
-`fichaDnd.validacao.test.ts` (leitura do pedido) os do motor em `engine/dnd` e `testes/espaco.test.ts` (a foto no teto de imagens da mesa). Em 22/12/2026, 227 verificações pela API e pelo socket com três contas: cada rota e cada tipo de rolagem, `403`/`404` em todas as escritas, 20 danos e 6 dados de vida simultâneos sem perda, limites de 40 fichas e 100 entradas sob pedidos simultâneos, foto apagada do disco, token no mesmo formato nas saídas REST e socket, e o fluxo de uma mesa de Ordem Paranormal.
+`fichaDnd.validacao.test.ts` (leitura do pedido), os do motor em `engine/dnd` e `testes/espaco.test.ts` (a foto no teto de imagens da mesa). Em 22/12/2026, 227 verificações pela API e pelo socket com três contas: cada rota e cada tipo de rolagem, `403`/`404` em todas as escritas, 20 danos e 6 dados de vida simultâneos sem perda, limites de 40 fichas e 100 entradas sob pedidos simultâneos, foto apagada do disco, token no mesmo formato nas saídas REST e socket, e o fluxo de uma mesa de Ordem Paranormal.

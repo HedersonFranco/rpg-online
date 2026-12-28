@@ -1,4 +1,4 @@
-// Para quem esqueceu a senha (não há recuperação por email na v1). Rode na pasta backend/ do servidor:
+// Para quem esqueceu a senha e não recebe o email (ou o site está sem SMTP_URL). Rode na pasta backend/ do servidor:
 //   npx tsx scripts/redefinir-senha.ts pessoa@exemplo.com
 // Troca a senha por uma aleatória, mostra-a uma única vez e encerra as sessões da pessoa. Uma mesa que já estava
 // aberta cai em até 15 segundos (o servidor confere de tempos em tempos: RECONFERIR_SESSAO_MS em sockets/io.ts).

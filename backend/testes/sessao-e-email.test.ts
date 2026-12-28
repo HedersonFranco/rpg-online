@@ -68,7 +68,7 @@ async function mesaDe(servidor: Servidor, dono: Usuario) {
 }
 
 // SMTP mínimo. `responder` troca a resposta de um comando; "" = fica mudo.
-async function smtpDeMentira(responder: (comando: string, linha: string) => string | undefined = () => undefined) {
+async function smtpDeMentira(responder: (comando: string, linha: string) => string | undefined = () => undefined, endereco = '127.0.0.1') {
   const emails: string[] = []
   const comandos: string[] = []
   const conexoes = new Set<{ destroy(): void }>()
@@ -94,10 +94,10 @@ async function smtpDeMentira(responder: (comando: string, linha: string) => stri
       if (comando === 'DATA') corpo = ''
       falar(comando, linha, comando === 'DATA' ? '354 pode mandar' : comando === 'QUIT' ? '221 tchau' : '250 ok')
     })
-  }).listen(0, '127.0.0.1')
+  }).listen(0, endereco)
   await once(servidor, 'listening')
   abertos.push({ parar: () => { for (const c of conexoes) c.destroy(); servidor.close() } })
-  const env = { SMTP_URL: `smtp://127.0.0.1:${(servidor.address() as AddressInfo).port}`, EMAIL_REMETENTE: 'RPG Online <naoresponda@site.exemplo>' }
+  const env = { SMTP_URL: `smtp://${endereco}:${(servidor.address() as AddressInfo).port}`, EMAIL_REMETENTE: 'RPG Online <naoresponda@site.exemplo>' }
   return { emails, comandos, env }
 }
 
@@ -288,6 +288,18 @@ describe('esqueci a senha', () => {
     expect(erros).toContain(`${ana.email[0]}***@teste.local`)
     expect(saida + erros).not.toContain(ana.email)
     expect(saida + erros).not.toContain('#')
+  }, 30_000)
+
+  it('servidor de email sem cifra: o link não é enviado', async () => {
+    // Qualquer endereço que não seja localhost ou 127.0.0.1 conta como servidor de fora, e ali a cifra é obrigatória.
+    const semCifra = await smtpDeMentira((comando) => (comando === 'STAR' ? '502 nao tenho' : undefined), '127.0.0.2')
+    const servidorDeFora = await subir(semCifra.env)
+    const ana = await criarConta('Ana')
+    expect((await esqueci(servidorDeFora, ana.email)).status).toBe(200)
+    await expect.poll(() => servidorDeFora.logs().erros).toContain('não enviado para')
+    expect(semCifra.comandos).toContain('STARTTLS')
+    expect(semCifra.comandos.filter((c) => /^MAIL/i.test(c))).toEqual([])
+    expect(semCifra.emails).toEqual([])
   }, 30_000)
 
   it('sem SMTP: em produção, 503; fora dela, o link sai no console', async () => {

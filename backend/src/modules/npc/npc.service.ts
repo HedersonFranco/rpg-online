@@ -127,9 +127,12 @@ async function avisarTokens(npc: { id: string; salaId: string; nome: string; ava
 // Tokens que apontavam pro NPC continuam no mapa como objeto genérico
 // (FK com onDelete: SetNull) — o registro de mapa não quebra.
 export async function deletarNpc(usuarioId: string, npcId: string) {
-  const { npc } = await buscarNpcComoMestre(npcId, usuarioId)
-  await prisma.npc.delete({ where: { id: npcId } })
-  if (npc.avatarUrl) await removerArquivo(npc.avatarUrl)
+  const { sala } = await buscarNpcComoMestre(npcId, usuarioId)
+  const { avatarUrl } = await prisma.$transaction(async (tx) => {
+    await travar(tx, sala.id) // a dos envios: a foto que estiver chegando também é apagada
+    return tx.npc.delete({ where: { id: npcId } })
+  }, { maxWait: 10_000 })
+  if (avatarUrl) await removerArquivo(avatarUrl)
 }
 
 // Avatar (RNF10): só pelo envio, nunca pelo PATCH — mesma regra e mesmo motivo da ficha (ficha.service.ts).

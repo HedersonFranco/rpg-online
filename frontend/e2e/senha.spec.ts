@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 
-// Trocar a senha com a mesa aberta em outros lugares. Gasta 4 dos 10 pedidos por minuto de /auth.
+// Trocar a senha com a mesa aberta em outros lugares. Gasta 5 dos 10 pedidos por minuto de /auth.
 const aoVivo = (pagina: Page) => expect(pagina.getByRole('status', { name: 'Conexão: Ao vivo' })).toBeVisible()
 
 test('trocar a senha derruba o outro navegador e mantém a outra aba deste', async ({ browser }) => {
@@ -10,7 +10,8 @@ test('trocar a senha derruba o outro navegador e mantém a outra aba deste', asy
   const nova = 'Senha-de-teste-2'
   const aqui = await browser.newContext()
   const conta = await aqui.newPage()
-  const outroNavegador = await (await browser.newContext()).newPage()
+  const la = await browser.newContext()
+  const outroNavegador = await la.newPage()
 
   async function entrar(senha: string) {
     await outroNavegador.getByLabel('Email').fill(email)
@@ -32,10 +33,26 @@ test('trocar a senha derruba o outro navegador e mantém a outra aba deste', asy
   const outraAba = await aqui.newPage()
   await outraAba.goto(mesa)
   await aoVivo(outraAba)
+  const paradaNoLogin = await la.newPage()
+  await paradaNoLogin.goto('/login')
   await outroNavegador.goto(mesa)
   await entrar(antiga)
   await aoVivo(outroNavegador)
 
+  // Senha errada numa aba que ficou no login não encerra a sessão aberta na outra.
+  await paradaNoLogin.getByLabel('Email').fill(email)
+  await paradaNoLogin.getByLabel('Senha', { exact: true }).fill('errada')
+  await paradaNoLogin.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await expect(paradaNoLogin.getByText('Email ou senha inválidos')).toBeVisible()
+  await outroNavegador.reload()
+  await aoVivo(outroNavegador)
+
+  // Rede lenta: as conexões caem antes de o token novo chegar, e a outra aba tem de esperar por ele.
+  await conta.route('**/auth/me/senha', async (rota) => {
+    const resposta = await rota.fetch()
+    await new Promise((r) => setTimeout(r, 500))
+    await rota.fulfill({ response: resposta })
+  })
   await conta.goto('/conta')
   await conta.getByLabel('Senha atual').fill(antiga)
   await conta.getByLabel('Senha nova').fill(nova)
