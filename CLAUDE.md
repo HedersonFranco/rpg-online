@@ -9,7 +9,7 @@ reconstrução ainda em teste. São jogos com mecânicas bem diferentes (ver se�
 
 **Quinta edição (decisão de 22/12/2026, reabre "D&D fora do escopo"):** terceiro sistema, `DND_2024`, com as regras do
 **SRD 5.2.1** (CC-BY-4.0). Contrato completo — regras, banco, API e tela — em `docs/DND.md`; leia antes de mexer. Decisões do
-Hederson: o visual separa os jogos e o de fantasia é mais sutil que o Dossiê; magia, talento e item são digitados pelo
+Hederson: o visual separa os jogos e o de fantasia é azul-noite e ouro (27/12/2026); magia, talento e item são digitados pelo
 jogador (sem catálogo); Vida por valor fixo + ajuste; multiclasse desde já. **Na tela o nome é "Quinta edição (5E 2024)":**
 nunca escrever "D&D", "Dungeons & Dragons" nem usar logo, arte ou nome que não esteja no SRD; a atribuição literal, em
 inglês, fica no rodapé da apresentação e não pode sair nem mudar.

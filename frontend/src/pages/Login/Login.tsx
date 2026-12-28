@@ -30,7 +30,7 @@ export default function Login() {
   }
 
   return (
-    <LayoutAuth titulo="Entrar" subtitulo="Acesse suas mesas." rodape={
+    <LayoutAuth titulo="Entrar" subtitulo="Acesse suas mesas de Ordem Paranormal e da quinta edição (5E)." rodape={
       <>
         Não tem conta?{' '}
         <Link to="/cadastro" state={location.state} className={classeLinkPapel}>Criar conta</Link>
