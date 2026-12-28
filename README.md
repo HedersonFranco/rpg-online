@@ -67,8 +67,6 @@ Desenvolvido em 11 etapas, cada uma com critérios verificáveis (o detalhe das 
 | 10 | Mapa, tokens e webcam | 🔄 falta testar vídeo entre redes diferentes (exige TURN) |
 | 11 | Polimento e documentação | 🔄 falta testar no Safari e com leitor de tela |
 
-O que falta para o lançamento está em [`docs/LANCAMENTO.md`](docs/LANCAMENTO.md).
-
 **Identidade visual:** "Dossiê de caso" (arquivo escuro, pastas kraft, carimbos) no produto todo e azul-noite com ouro
 nas mesas da quinta edição — ver [`DESIGN.md`](DESIGN.md).
 
@@ -134,7 +132,7 @@ frontend/src/
 - [`DESIGN.md`](DESIGN.md) — o sistema visual: tokens, tipografia, componentes e regras.
 - [`CLAUDE.md`](CLAUDE.md) — regras de negócio, decisões do projeto inteiro e as etapas em andamento.
 - [`backend/CLAUDE.md`](backend/CLAUDE.md) e [`frontend/CLAUDE.md`](frontend/CLAUDE.md) — decisões e armadilhas que só valem dentro de cada pasta.
-- [`docs/LANCAMENTO.md`](docs/LANCAMENTO.md) e [`docs/HOSPEDAGEM.md`](docs/HOSPEDAGEM.md) — o que falta para lançar e como publicar.
+- [`docs/HOSPEDAGEM.md`](docs/HOSPEDAGEM.md) — como publicar.
 - [`docs/ETAPAS.md`](docs/ETAPAS.md) — os critérios das etapas concluídas e como cada um foi verificado.
 
 ## Licença

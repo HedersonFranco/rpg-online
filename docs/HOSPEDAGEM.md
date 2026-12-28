@@ -2,9 +2,7 @@
 
 Como pôr o site no ar num servidor só, com o que está em `deploy/`. Escrito para ser seguido na ordem.
 
-> **Antes de divulgar o endereço:** a política de privacidade e os textos da apresentação bloqueiam o lançamento (ver [LANCAMENTO.md](LANCAMENTO.md)). O cadastro é aberto: quem tiver o endereço cria conta, mesmo num teste só com amigos.
->
-> **Antes de publicar:** falta uma revisão de segurança do `deploy/`. O funcionamento, a recuperação e o vídeo foram testados em 27/12/2026; a segurança não teve revisão própria.
+> **Antes de publicar:** siga `planejamento/LANCAMENTO.md` (repositório privado). O cadastro é aberto: quem tiver o endereço cria conta, mesmo num teste só com amigos.
 
 ## O que sobe
 

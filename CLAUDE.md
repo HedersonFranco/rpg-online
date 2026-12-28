@@ -21,7 +21,7 @@ do projeto: continua sendo produto para lançamento. Nunca adicionar licença op
 Referências de qualidade: **Owlbear Rodeo** (mapa/tokens/biblioteca) e **C.R.I.S.** (ficha de Ordem Paranormal).
 Isso significa: estados de erro, estados de carregamento e confirmação em ações destrutivas são **requisito**, não polimento opcional.
 
-**Onde está cada coisa (04/11/2026):** este arquivo vale para o projeto inteiro. O que só vale dentro de uma pasta está em `backend/CLAUDE.md` e `frontend/CLAUDE.md` (o Claude Code lê cada um quando trabalha naquela pasta); os critérios das etapas já fechadas estão em `docs/ETAPAS.md`. Decisões de 24/12/2026 (o que fazer antes do lançamento, o que ficou para depois e o que é só do Hederson): `docs/DECISOES.md`. O que falta para lançar, em ordem e com passo a passo: `docs/LANCAMENTO.md`.
+**Onde está cada coisa (04/11/2026):** este arquivo vale para o projeto inteiro. O que só vale dentro de uma pasta está em `backend/CLAUDE.md` e `frontend/CLAUDE.md` (o Claude Code lê cada um quando trabalha naquela pasta); os critérios das etapas já fechadas estão em `docs/ETAPAS.md`. Decisões de 24/12/2026 (o que fazer antes do lançamento, o que ficou para depois e o que é só do Hederson): `planejamento/DECISOES.md`. O que falta para lançar, em ordem e com passo a passo: `planejamento/LANCAMENTO.md`. **`planejamento/` é um repositório privado** (`rpg-online-planejamento`, 28/12/2026) clonado na pasta principal e ignorado aqui; não existe nos worktrees. Este repositório é público: pendências internas, custos, dúvidas de licença e marketing vão para lá, com commit e push próprios.
 
 ---
 
@@ -180,7 +180,8 @@ rpg-online/
 ├── backend/     ← API REST, socket, motor de cálculo — árvore em backend/CLAUDE.md
 ├── frontend/    ← React — árvore em frontend/CLAUDE.md
 ├── deploy/      ← produção num servidor só (Docker Compose, Caddy, coturn, cópia diária)
-├── docs/        ← LANCAMENTO.md (o que falta), REQUISITOS.md, ETAPAS.md, DECISOES.md, DND.md, HOSPEDAGEM.md
+├── docs/        ← REQUISITOS.md, ETAPAS.md, DND.md, HOSPEDAGEM.md
+├── planejamento/ ← repositório privado, fora deste Git: LANCAMENTO.md (o que falta) e DECISOES.md
 ├── PRODUCT.md   ← contexto do produto e resumo da licença
 ├── DESIGN.md    ← sistema visual
 └── CLAUDE.md
