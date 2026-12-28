@@ -3,6 +3,7 @@ import { prisma } from '../../lib/prisma.js'
 import { assinarLinkDeSenha, assinarToken, lerDonoDoLink, linkDeSenhaVale } from '../../lib/jwt.js'
 import { emailLigado, enviarEmail, SITE } from '../../lib/email.js'
 import { removerArquivo } from '../../lib/armazenamento.js'
+import { travar } from '../../lib/limites.js'
 import { AppError } from '../../errors/AppError.js'
 import { Prisma } from '../../generated/prisma/client.js'
 import { derrubarConexoes, emitirParaSala, expulsarDaSala } from '../../sockets/emissor.js'
@@ -213,11 +214,11 @@ export async function apagarConta(id: string, senha: unknown) {
     }
     apagado = await prisma.$transaction((tx) => apagarUsuario(tx, id))
   } catch (erro) {
-    // P2003: criou mesa, ficha ou entrou numa mesa durante o pedido, e a chave estrangeira segurou a conta.
+    // P2003: criou ficha ou entrou numa mesa durante o pedido, e a chave estrangeira segurou a conta.
     // P2025 e 404: outro pedido (clique duplo, outra aba) apagou a mesma mesa antes.
     const codigo = erro instanceof Prisma.PrismaClientKnownRequestError ? erro.code : erro instanceof AppError ? erro.statusCode : null
     if (codigo === 'P2003' || codigo === 'P2025' || codigo === 404) {
-      throw new AppError('Algo mudou na sua conta durante o pedido. Tente de novo.', 409)
+      throw contaMudou()
     }
     throw erro
   }
@@ -238,8 +239,15 @@ export async function apagarConta(id: string, senha: unknown) {
   derrubarConexoes(id)
 }
 
+const contaMudou = () => new AppError('Algo mudou na sua conta durante o pedido. Tente de novo.', 409)
+
 // Busca pelo usuário, não pelas mesas em que ainda é membro: quem saiu ou foi expulso deixou fichas para trás.
 async function apagarUsuario(tx: Prisma.TransactionClient, id: string) {
+  // A trava de quem cria mesa (criarSala). Sobrou mesa: para já, antes de mexer nos membros. Se outro pedido a estivesse
+  // apagando, cada um esperaria pelo outro até o Postgres derrubar um deles.
+  await travar(tx, id)
+  if (await tx.sala.count({ where: { donoId: id } })) throw contaMudou()
+
   const campos = { id: true, salaId: true, avatarUrl: true, sala: { select: { donoId: true } } } as const
   const fichas = await tx.ficha.findMany({ where: { usuario_id: id }, select: campos })
   const fichasDnd = await tx.fichaDnd.findMany({ where: { usuario_id: id }, select: campos })
